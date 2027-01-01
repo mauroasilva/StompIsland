@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stomp Island</title>
+<meta name="claude:search" content="Stomp Island is a movement game for young children, played in front of a camera. A pirate dinosaur runs along a blocky island as the player runs on the spot, and jumps, ducks, dodges, punches and kicks when they do. Nobody can lose. Each run ends with a treasure chest and an egg that hatches into a critter to collect. Bright 3D block art. Like a body-controlled endless runner.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="../manifest.json"><link rel="icon" href="../icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Titan+One&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1740;--gold:#ffc531;--red:#f0433a;--cream:#fff3d6;--sea:#17a9bf;--teal:#18b39b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#8fdcf2;color:var(--ink);font:600 17px/1.4 Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;color-scheme:light;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#world{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2,.big{font-family:"Titan One",Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;font-weight:400;line-height:1;margin:0}p{margin:0}
+button{font:700 17px/1.15 Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;color:var(--ink);background:var(--cream);border:0;border-radius:14px;min-height:44px;padding:10px 16px;cursor:pointer;box-shadow:0 5px 0 #d9b978}
+.all{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700;text-decoration:none}.all:focus-visible{outline:4px solid #fff;outline-offset:2px}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #d9b978}button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+.layer{position:fixed;inset:0;padding:max(3vmin,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) max(3vmin,16px,env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+
+<main id="title" class="layer">
+<style>
+#title{display:flex;flex-direction:column;justify-content:space-between;gap:16px;overflow:auto;touch-action:auto}
+#title h1{font-size:clamp(52px,11vmin,128px);color:var(--cream);text-shadow:0 .05em 0 var(--ink),.05em .02em 0 var(--ink),-.05em .02em 0 var(--ink),0 -.04em 0 var(--ink),0 .11em 0 var(--ink);max-width:7em}
+#title .sub{font-size:clamp(17px,2.6vmin,26px);max-width:25em;margin-top:.9em;background:var(--ink);color:#fff;border-radius:14px;padding:.45em .8em;width:fit-content}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:min(100%,600px)}
+.pick button{display:grid;gap:4px;text-align:left;padding:16px 18px;font-size:16px;font-weight:600;border-radius:20px}
+.pick b{font:400 clamp(24px,4.4vmin,40px)/1 "Titan One",Fredoka,sans-serif}
+#big{background:var(--teal);box-shadow:0 7px 0 #0b7566}#little{background:#f58cc4;box-shadow:0 7px 0 #b84e88}
+.more{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.more button,.more a{font-size:16px}
+#note{font-size:15px;max-width:600px;margin-top:14px;background:#fff3d6e6;border-radius:12px;padding:8px 12px}#note.bad{background:var(--red);color:#fff}
+</style>
+<div><h1>Stomp Island</h1><p class="sub">Run on the spot to run. Jump, duck, punch and kick to reach the treasure.</p></div>
+<div>
+<div class="pick">
+<button id="big"><b>Play as Chomp</b>Ages 5 and up. All six moves.</button>
+<button id="little"><b>Play as Pip</b>Ages 3 and 4. Jump, duck and smash, with lots of time.</button>
+</div>
+<div class="more"><a class="all" href="../">All games</a><button id="book">Critter book</button><button id="keys">Try it without the camera</button><button id="sound"></button><button id="full">Full screen</button></div>
+<p id="note" role="status">Put the camera at chest height next to the TV. The player stands about 2 m back, in view from head to feet. The video stays on this device.</p>
+</div>
+</main>
+
+<div id="hud" class="layer" hidden>
+<style>
+#hud{pointer-events:none}#hud button{pointer-events:auto}
+.score{position:absolute;left:max(3vw,14px);top:max(3vh,12px);display:flex;gap:10px;align-items:center}
+.score span{display:flex;align-items:center;gap:.25em;background:var(--ink);color:#fff;border-radius:99px;padding:.14em .6em .14em .3em;font:400 clamp(20px,4.4vmin,44px)/1.2 "Titan One",Fredoka,sans-serif}
+.score svg{width:1.15em;height:1.15em}
+#map{position:absolute;left:50%;top:max(3vh,14px);transform:translateX(-50%);width:min(38vw,620px);height:clamp(26px,4.6vmin,46px);background:var(--cream);border-radius:99px;box-shadow:0 4px 0 #d9b978}
+#map i{position:absolute;left:6%;right:6%;top:50%;border-top:4px dashed #b98a4a;transform:translateY(-50%)}#map svg{position:absolute;top:50%;height:150%;transform:translate(-50%,-50%)}#x{left:95%}#me{left:5%}
+#eye{position:absolute;right:max(3vw,14px);top:max(3vh,12px);width:clamp(110px,19vw,300px);border-radius:16px;border:4px solid var(--cream);background:var(--ink);transform:scaleX(-1)}
+#tip{position:absolute;right:max(3vw,14px);top:calc(max(3vh,12px) + clamp(92px,15.4vw,240px));max-width:clamp(150px,22vw,320px);background:var(--red);color:#fff;border-radius:12px;padding:8px 12px;font-size:clamp(15px,2.4vmin,24px)}
+#menu{position:absolute;left:max(3vw,14px);bottom:max(3vh,12px);opacity:.85}
+#cue{position:absolute;left:50%;top:13vh;transform:translateX(-50%);display:flex;align-items:center;gap:2vmin;background:var(--c,var(--gold));border:max(5px,.8vmin) solid #fff;border-radius:4vmin;padding:1vmin 3.4vmin 1vmin 1.4vmin;box-shadow:0 1vmin 0 #2a174055;animation:pop .32s cubic-bezier(.3,1.7,.5,1)}
+#cue svg{width:clamp(74px,19vmin,220px);height:clamp(74px,19vmin,220px);animation:bob .55s ease-in-out infinite alternate}#cue b{font-size:clamp(34px,9vmin,104px)}
+#cue.soft{top:auto;bottom:5vh}
+@keyframes pop{from{transform:translateX(-50%) scale(.3)}}@keyframes bob{to{transform:translateY(-6%) scale(1.06)}}
+#keysHelp{position:absolute;right:max(3vw,14px);bottom:max(3vh,12px);background:#fff3d6e6;border-radius:12px;padding:8px 12px;font-size:15px;max-width:min(60vw,420px)}
+@media (orientation:portrait){#map{top:88px;width:70vw}#cue{top:150px}}
+</style>
+<div class="score"><span><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z" fill="#ffc531"/></svg><output id="stars">0</output></span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc531"/><circle cx="12" cy="12" r="6.6" fill="#f0a019"/><path d="M12 7v10" stroke="#ffe48a" stroke-width="2.6"/></svg><output id="coins">0</output></span></div>
+<div id="map"><i></i><svg id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#f0433a" stroke-width="5.5" stroke-linecap="round"/></svg><svg id="me" viewBox="0 0 24 24"><path id="meBody" d="M4 9h11V5h5v9h-3v6h-3v-4H9v4H6v-6H4z" fill="#18b39b"/><path d="M12 2h10v3H12z" fill="#2a1740"/><path d="M16 7h2v2h-2z" fill="#fff"/></svg></div>
+<canvas id="eye" width="320" height="240"></canvas>
+<p id="tip" hidden></p>
+<button id="menu">Menu</button>
+<div id="cue" role="status" hidden></div>
+<p id="keysHelp" hidden></p>
+</div>
+
+<div id="stop" class="layer" hidden>
+<style>
+#stop,#end,#album{display:grid;place-items:center}#stop{background:#2a1740b8}
+.card{background:var(--cream);border-radius:28px;padding:clamp(18px,4vmin,44px);display:grid;gap:16px;justify-items:center;text-align:center;max-width:min(92vw,760px)}
+.card h2{font-size:clamp(32px,7vmin,76px)}.card .pic svg{width:clamp(120px,30vmin,330px);height:clamp(120px,30vmin,330px)}.card .pic:empty{display:none}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+</style>
+<div class="card"><div class="pic" id="stopPic"></div><h2 id="stopText" aria-live="assertive"></h2>
+<div class="row" id="stopRow"><button id="go">Keep playing</button><button id="redo">Start this run again</button><button id="cams">Change camera</button><button id="sound2"></button><button id="home">Back to the start</button></div></div>
+</div>
+
+<div id="end" class="layer" hidden>
+<style>
+#end{place-items:end center;pointer-events:none}#end .card{pointer-events:auto;grid-template-columns:auto minmax(0,1fr);text-align:left;justify-items:start;align-items:center;gap:8px 26px;padding:20px 30px;width:min(94vw,900px);max-width:none}
+#end .pic svg{width:clamp(80px,17vmin,170px);height:clamp(80px,17vmin,170px)}#end h2{font-size:clamp(28px,5.6vmin,58px)}#end p{font-size:clamp(17px,2.9vmin,28px)}#end .row{justify-content:start;margin-top:10px}#next{background:var(--gold);box-shadow:0 5px 0 #c58d12;font-size:20px}
+</style>
+<div class="card"><div class="pic" id="endPic"></div><div><h2 id="endTitle"></h2><p id="endText"></p><div class="row"><button id="next"></button><button id="same"></button><button id="home2">Back to the start</button></div></div></div>
+</div>
+
+<div id="album" class="layer" hidden>
+<style>
+#album{background:var(--sea);overflow:auto;place-items:start center;touch-action:auto}#album section{width:min(100%,1100px);display:grid;gap:18px}#album header{display:flex;justify-content:space-between;align-items:center;gap:12px}#album h2{font-size:clamp(32px,6vmin,60px);color:#fff}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px}#grid figure{margin:0;background:var(--cream);border-radius:18px;padding:8px 8px 12px;text-align:center;font-size:18px}#grid img{width:100%;display:block}#grid .no{background:#0f7f92;color:#d8f4f8}#grid .no img{filter:brightness(0) opacity(.45)}
+</style>
+<section><header><h2>Critter book</h2><button id="shut">Close</button></header><div id="grid"></div></section>
+</div>
+
+<video id="cam" playsinline muted hidden></video>
+<script src="../shared/three.min.js"></script>
+<script src="../shared/moves.js"></script>
+<script src="../shared/pose/pose.js"></script>
+<script src="../shared/sound.js"></script>
+<script src="../shared/world.js"></script>
+<script src="../shared/tracker.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

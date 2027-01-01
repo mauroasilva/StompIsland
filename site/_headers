@@ -1,0 +1,7 @@
+# The tracking files are large and never change, so browsers may keep them for a month.
+/shared/pose/*
+  Cache-Control: public, max-age=2592000
+
+# Only these pages may use the camera, never a site that embeds them.
+/*
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
