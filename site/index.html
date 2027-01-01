@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dinosaur pirate games</title>
+<meta name="description" content="Two camera games for children and grown-ups. Run, jump and kick across Stomp Island, or copy the pose to get through the Wiggle Wall.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a1740">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Titan+One&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1740;--gold:#ffc531;--cream:#fff3d6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:#fff;font:600 17px/1.4 Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+h1,h2{font-family:"Titan One",Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;font-weight:400;line-height:1;margin:0}p{margin:0}
+header{text-align:center;padding:max(2.4vmin,12px,env(safe-area-inset-top)) 16px 2.4vmin}h1{font-size:clamp(26px,5.4vmin,58px)}
+main{display:grid;grid-template-columns:1fr 1fr;gap:1.4vmin;padding:0 max(1.4vmin,env(safe-area-inset-right)) 0 max(1.4vmin,env(safe-area-inset-left))}
+main a{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:1.2vmin;overflow:hidden;border-radius:3.4vmin;padding:clamp(14px,3.6vmin,44px);color:#fff;text-decoration:none;background-size:cover;background-position:50% 62%;transition:transform .18s}
+main a::before{content:"";position:absolute;inset:38% 0 0;background:linear-gradient(transparent,#2a1740e6 72%)}main a>*{position:relative}
+#stomp{background-image:url(stomp.jpg)}#wall{background-image:url(wall.jpg)}
+h2{font-size:clamp(34px,8.4vmin,96px);color:var(--cream);text-shadow:0 .05em 0 var(--ink),.045em 0 0 var(--ink),-.045em 0 0 var(--ink),0 -.045em 0 var(--ink),0 .1em 0 var(--ink)}
+main p{font-size:clamp(16px,2.7vmin,28px);max-width:24em}
+b{background:var(--gold);color:var(--ink);font:400 clamp(20px,3.8vmin,42px)/1 "Titan One",Fredoka,sans-serif;border-radius:99px;padding:.45em 1.1em;box-shadow:0 .16em 0 #b9800c}
+main a:hover{transform:scale(1.012)}main a:focus-visible{outline:5px solid var(--gold);outline-offset:3px}
+footer{text-align:center;padding:1.8vmin 16px max(2vmin,12px,env(safe-area-inset-bottom));font-size:clamp(15px,2.1vmin,21px);color:#e7dbf2}
+@media (orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:1fr 1fr}main a{background-position:50% 55%}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Pick a game</h1></header>
+<main>
+<a id="stomp" href="stomp/"><h2>Stomp Island</h2><p>Run on the spot, then jump, duck, punch and kick your way to the treasure.</p><b>Play</b></a>
+<a id="wall" href="wall/"><h2>Wiggle Wall</h2><p>Copy the shape of the hole before the wall arrives.</p><b>Play</b></a>
+</main>
+<footer>You need a camera at chest height and about 2 m of floor. The video never leaves your device.</footer>
+<script>
+// Left and right arrows move between the games, for a laptop or a TV remote.
+addEventListener('keydown', e => { const to = { ArrowLeft: 'stomp', ArrowUp: 'stomp', ArrowRight: 'wall', ArrowDown: 'wall' }[e.key]; if (to) { e.preventDefault(); document.getElementById(to).focus(); } });
+</script>
+</body>
+</html>

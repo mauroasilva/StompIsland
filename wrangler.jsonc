@@ -1,0 +1,10 @@
+{
+  // Cloudflare reads this file on every deploy. "name" must be the same as the Worker's name in the Cloudflare dashboard.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stompisland",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "404-page"
+  }
+}

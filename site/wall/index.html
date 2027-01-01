@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wiggle Wall</title>
+<meta name="claude:search" content="Wiggle Wall is a family pose game played in front of a camera. Block walls slide along a pirate pier, each with a hole in the shape of a pose, and the player copies the pose to get through. Three players to choose from, with tighter or roomier holes: one for grown-ups, one for around age 5 and one for around age 3. Ends with a strip of pose pictures. Bright 3D block art at sunset.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="../manifest.json"><link rel="icon" href="../icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Titan+One&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#34164a;--gold:#ffc531;--red:#ef4056;--cream:#fff3d6;--green:#22b768;--edge:#d9b978}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#ffbfa6;color:var(--ink);font:600 17px/1.4 Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;color-scheme:light;overflow:hidden;user-select:none;-webkit-user-select:none}
+#world{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2,.big{font-family:"Titan One",Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;font-weight:400;line-height:1;margin:0}p{margin:0}
+button{font:700 17px/1.15 Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;color:var(--ink);background:var(--cream);border:0;border-radius:14px;min-height:44px;padding:10px 16px;cursor:pointer;box-shadow:0 5px 0 var(--edge)}
+.all{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700;text-decoration:none}.all:focus-visible{outline:4px solid #fff;outline-offset:2px}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--edge)}button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.rumble{background:#ef7a3a;--edge:#a84a1b}.chomp{background:#2cc4ab;--edge:#0d7666}.pip{background:#d193f0;--edge:#8a4db0}
+[hidden]{display:none!important}
+.layer{position:fixed;inset:0;padding:max(3vmin,14px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) max(3vmin,16px,env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+
+<main id="title" class="layer">
+<style>
+#title{display:flex;flex-direction:column;justify-content:space-between;gap:16px;overflow:auto}
+#title h1{font-size:clamp(50px,12vmin,132px);color:var(--cream);text-shadow:0 .05em 0 var(--ink),.05em .02em 0 var(--ink),-.05em .02em 0 var(--ink),0 -.04em 0 var(--ink),0 .11em 0 var(--ink)}
+#title .sub{font-size:clamp(17px,2.6vmin,26px);margin-top:.9em;background:var(--ink);color:#fff;border-radius:14px;padding:.45em .8em;width:fit-content;max-width:26em}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(100%,900px)}
+.pick button{display:grid;gap:5px;text-align:left;align-content:start;padding:14px 16px;font-size:16px;font-weight:600;border-radius:20px;box-shadow:0 7px 0 var(--edge)}
+.pick b{font:400 clamp(21px,3.9vmin,36px)/1 "Titan One",Fredoka,sans-serif}
+.more{margin-top:18px}.more button,.more a{font-size:16px}
+#note{font-size:15px;max-width:640px;margin-top:14px;background:#fff3d6e6;border-radius:12px;padding:8px 12px}#note.bad{background:#b3203a;color:#fff}
+@media (max-width:620px){.pick{grid-template-columns:1fr}.pick button{padding:11px 16px}}
+</style>
+<div><h1>Wiggle Wall</h1><p class="sub">A wall is coming. Copy the shape of the hole to get through.</p></div>
+<div>
+<div class="pick">
+<button id="grown" class="rumble"><b>Captain Rumble</b>Grown-ups. Ten fast walls with tight holes.</button>
+<button id="big" class="chomp"><b>Chomp</b>Around age 5. Eight walls with roomy holes.</button>
+<button id="little" class="pip"><b>Pip</b>Around age 3. Six walls that wait, with big holes.</button>
+</div>
+<div class="row more"><a class="all" href="../">All games</a><button id="demo">Watch a round</button><button id="sound"></button><button id="full">Full screen</button></div>
+<p id="note" role="status"></p>
+</div>
+</main>
+
+<div id="hud" class="layer" hidden>
+<style>
+#hud{pointer-events:none}#hud button{pointer-events:auto}
+#dots{position:absolute;left:50%;top:max(3vh,12px);transform:translateX(-50%);display:flex;gap:.3em;font-size:clamp(20px,4.2vmin,42px);background:var(--ink);border-radius:99px;padding:.22em .5em}
+#dots i{width:.72em;height:.72em;border-radius:50%;background:#6b4a86;display:block}#dots .now{background:#fff}#dots .s1,#dots .s2,#dots .s3{background:var(--gold)}#dots .s0{background:#4aa8f0}
+#eye{position:absolute;right:max(3vw,14px);top:max(3vh,12px);width:clamp(104px,18vw,290px);border-radius:16px;border:4px solid var(--cream);background:var(--ink);transform:scaleX(-1)}
+#tip{position:absolute;right:max(3vw,14px);top:calc(max(3vh,12px) + clamp(88px,14.6vw,232px));max-width:clamp(150px,22vw,320px);background:#b3203a;color:#fff;border-radius:12px;padding:8px 12px;font-size:clamp(15px,2.4vmin,24px)}
+#card{position:absolute;left:max(3vw,14px);top:max(3vh,12px);width:clamp(118px,31vmin,340px);background:var(--cream);border-radius:3vmin;padding:1.2vmin;text-align:center;box-shadow:0 1vmin 0 #34164a44;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+#card svg{display:block;width:100%}#card b{display:block;font-size:clamp(18px,3.9vmin,42px);padding:.1em 0 .3em}
+#bar{height:clamp(12px,2.4vmin,26px);background:#e3cfa0;border-radius:99px;overflow:hidden;position:relative}#bar i{position:absolute;inset:0 auto 0 0;width:0;background:#ff9f43;border-radius:99px}#bar.ok i{background:var(--green)}#bar u{position:absolute;top:0;bottom:0;width:4px;background:var(--ink)}
+@keyframes pop{from{transform:scale(.3) rotate(-8deg)}}
+#shout{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-size:clamp(40px,12vmin,140px);color:#fff;text-shadow:0 .06em 0 var(--ink),.05em 0 0 var(--ink),-.05em 0 0 var(--ink),0 -.05em 0 var(--ink);white-space:nowrap}#shout:empty{display:none}#shout.in{animation:in .3s cubic-bezier(.3,1.7,.5,1)}
+@keyframes in{from{transform:translate(-50%,-50%) scale(.3)}}
+#menu{position:absolute;left:max(3vw,14px);bottom:max(3vh,12px);opacity:.88}
+@media (orientation:portrait){#dots{top:auto;bottom:max(3vh,16px);left:auto;right:16px;transform:none}#card{width:38vw}#eye{width:36vw}#tip{top:calc(max(3vh,12px) + 29vw)}}
+</style>
+<div id="card" hidden><div id="pic"></div><b id="word" class="big"></b><div id="bar"><i></i><u></u></div></div>
+<div id="dots" aria-hidden="true"></div>
+<canvas id="eye" width="320" height="240"></canvas>
+<p id="tip" hidden></p>
+<div id="shout" class="big" role="status"></div>
+<button id="menu">Menu</button>
+</div>
+
+<div id="stop" class="layer" hidden>
+<style>
+#stop,#end{display:grid;place-items:center}#stop{background:#34164ab8}
+.card{background:var(--cream);border-radius:28px;padding:clamp(18px,3.6vmin,40px);display:grid;gap:16px;justify-items:center;text-align:center;max-width:min(94vw,780px)}
+.card h2{font-size:clamp(30px,6.6vmin,72px)}#stopPic svg{width:clamp(110px,28vmin,310px)}#stopPic:empty{display:none}#stop .row{justify-content:center}
+</style>
+<div class="card"><div id="stopPic"></div><h2 id="stopText" aria-live="assertive"></h2>
+<div class="row" id="stopRow"><button id="go">Keep playing</button><button id="redo">Start this round again</button><button id="cams">Change camera</button><button id="sound2"></button><button id="home">Back to the start</button></div></div>
+</div>
+
+<div id="end" class="layer" hidden>
+<style>
+#end{overflow:auto;background:#34164a80}#end .card{width:min(94vw,1080px);max-width:none;justify-items:stretch;gap:14px}
+#strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(84px,12vw,150px),1fr));gap:8px}#strip figure{margin:0;background:var(--ink);color:#fff;border-radius:12px;padding:5px 5px 7px;font-size:clamp(13px,1.9vmin,18px)}#strip img{width:100%;display:block;border-radius:8px;margin-bottom:4px}
+#end p{font-size:clamp(17px,2.8vmin,28px)}#end .row{justify-content:center}#end .next{outline:5px solid var(--gold);outline-offset:3px;font-size:20px}
+</style>
+<div class="card"><h2 id="endTitle"></h2><p id="endText"></p><div id="strip"></div><div class="row" id="who"></div><div class="row"><button id="home2">Back to the start</button></div></div>
+</div>
+
+<video id="cam" playsinline muted hidden></video>
+<script src="../shared/three.min.js"></script>
+<script src="../shared/moves.js"></script>
+<script src="../shared/pose/pose.js"></script>
+<script src="../shared/sound.js"></script>
+<script src="../shared/world.js"></script>
+<script src="poses.js"></script>
+<script src="../shared/tracker.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
