@@ -3,6 +3,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "stompisland",
   "compatibility_date": "2026-12-01",
+  // Give the site its public address, stompisland.<your account>.workers.dev, and give other branches a preview link.
+  "workers_dev": true,
+  "preview_urls": true,
   "assets": {
     "directory": "./site",
     "not_found_handling": "404-page"
