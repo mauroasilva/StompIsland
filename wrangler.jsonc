@@ -6,6 +6,8 @@
   // Give the site its public address, stompisland.<your account>.workers.dev, and give other branches a preview link.
   "workers_dev": true,
   "preview_urls": true,
+  // Cloudflare's preview command needs this block, even when it is empty.
+  "previews": {},
   "assets": {
     "directory": "./site",
     "not_found_handling": "404-page"
