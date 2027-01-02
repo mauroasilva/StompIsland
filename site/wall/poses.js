@@ -6,45 +6,43 @@
   const AVERAGE = { shoulders: .13, hips: .065, trunk: .337, upper: .19, fore: .165, thigh: .27, shin: .27, neck: .12 };
   const KEYS = ['nose', 'sL', 'sR', 'eL', 'eR', 'wL', 'wR', 'hL', 'hR', 'kL', 'kR', 'aL', 'aR'], MARK = { nose: 0, sL: 11, sR: 12, eL: 13, eR: 14, wL: 15, wR: 16, hL: 23, hR: 24, kL: 25, kR: 26, aL: 27, aR: 28 };
 
+  // A pose is an arm shape and a leg shape put together, so a few dozen shapes make hundreds of poses.
   // Arms are [upper, lower] and legs are [thigh, shin, how long the thigh looks]. Angles are in degrees from straight down,
   // swinging outwards: 90 is straight out to the side, 180 is straight up, and a minus points inwards.
-  const pose = (id, word, say, L, R, l = [4, 4], r = [4, 4], more = {}) => ({ id, word, say, L, R, l, r, lean: 0, ...more });
-  const POSES = [
-    pose('stand', '', '', [7, 5], [7, 5]),
-    pose('star', 'Starfish!', 'Starfish! Arms and legs out wide!', [122, 122], [122, 122], [22, 22], [22, 22]),
-    pose('plane', 'Aeroplane!', 'Aeroplane! Arms out to the sides!', [90, 90], [90, 90]),
-    pose('tall', 'Reach up!', 'Reach up high! Touch the sky!', [170, 172], [170, 172]),
-    pose('hello', 'Wave!', 'Wave hello! One arm up high!', [168, 172], [9, 7]),
-    pose('head', 'Hands on head!', 'Hands on your head!', [118, -124], [118, -124]),
-    pose('egg', 'Tiny egg!', 'Crouch down, small like an egg!', [20, -120], [20, -120], [20, -6, .3], [20, -6, .3], { arms: false }),
-    pose('strong', 'Strong pirate!', 'Strong pirate! Show your muscles!', [90, 178], [90, 178]),
-    pose('robot', 'Robot!', 'Robot! One arm up, one arm down!', [90, 178], [90, 2]),
-    pose('sign', 'Signpost!', 'Signpost! One arm up, one arm out!', [172, 174], [90, 90]),
-    pose('disco', 'Disco!', 'Disco! Point up high and down low!', [135, 135], [45, 45], [14, 14], [14, 14]),
-    pose('crab', 'Crab!', 'Crab! Knees out, claws up!', [90, 178], [90, 178], [64, -8], [64, -8]),
-    pose('flamingo', 'Flamingo!', 'Flamingo! Stand on one leg!', [95, 95], [95, 95], [46, -52], [1, 1]),
-    pose('banana', 'Banana!', 'Banana! Reach up and bend over!', [203, 207], [153, 149], [3, 3], [6, 6], { lean: 20 }),
-    pose('teapot', 'Teapot!', 'Teapot! One hand on your hip, and pour!', [50, -52], [98, 152]),
-    pose('archer', 'Archer!', 'Archer! Pull back the bow!', [90, 90], [98, -92], [14, 14], [14, 14]),
-    pose('surfer', 'Surfer!', 'Surfer! Bend one knee and ride the wave!', [90, 90], [90, 90], [56, 0], [40, 40]),
-    pose('kick', 'Karate!', 'Karate kick! One leg out to the side!', [58, 62], [120, 122], [60, 60], [-3, -3], { lean: 12 }),
-    pose('tree', 'Tree!', 'Tree! One foot up, hands together above your head!', [160, 196], [160, 196], [52, -62], [1, 1])
-  ];
-  const BY = Object.fromEntries(POSES.map(p => [p.id, p]));
+  // who: g is for grown-ups, b for around five and l for around three. hard runs from 0 to about 0.6.
+  const UP = [170, 172], OUT = [90, 90], HIGH = [126, 126], LOW = [48, 48], MUSCLE = [90, 178], HANG = [90, 2], HEAD = [118, -124], HIP = [50, -52], REST = [8, 6];
+  const ARMS = [
+    ['tower', UP, UP, 'Tower', 'Both arms up high', 'gbl', .05], ['plane', OUT, OUT, 'Aeroplane', 'Arms straight out', 'gbl', .05], ['star', HIGH, HIGH, 'Star', 'Arms up and out', 'gbl', .05],
+    ['strong', MUSCLE, MUSCLE, 'Pirate', 'Show your muscles', 'gbl', .1], ['crown', HEAD, HEAD, 'King', 'Hands on your head', 'gbl', .12], ['wave', UP, REST, 'Sailor', 'Wave one arm up high', 'gbl', .1],
+    ['diver', [163, 196], [163, 196], 'Diver', 'Hands together above your head', 'gb', .22], ['penguin', LOW, LOW, 'Penguin', 'Arms low and out', 'gb', .2], ['cactus', [34, 166], [34, 166], 'Cactus', 'Elbows in, hands up', 'gb', .25],
+    ['scarecrow', HANG, HANG, 'Scarecrow', 'Elbows out, hands hanging down', 'gb', .28], ['robot', MUSCLE, HANG, 'Robot', 'One hand up, one hand down', 'gb', .28], ['sign', UP, OUT, 'Signpost', 'One arm up, one arm out', 'gb', .22],
+    ['disco', HIGH, LOW, 'Dancer', 'Point up high and down low', 'gb', .3], ['police', OUT, MUSCLE, 'Traffic Officer', 'One arm out, one hand up', 'gb', .3], ['cheer', UP, MUSCLE, 'Cheerleader', 'One arm up, one big muscle', 'gb', .32],
+    ['monkey', HEAD, LOW, 'Monkey', 'One hand on your head, one arm low', 'gb', .34], ['swimmer', UP, LOW, 'Swimmer', 'One arm up, one arm low', 'gb', .26], ['genie', HEAD, OUT, 'Genie', 'One hand on your head, one arm out', 'gb', .34],
+    ['teapot', HIP, [98, 152], 'Teapot', 'One hand on your hip, and pour', 'gb', .38], ['archer', OUT, [98, -92], 'Archer', 'Pull back the bow', 'gb', .42], ['bird', HIGH, OUT, 'Parrot', 'One wing up, one wing out', 'g', .36],
+    ['waiter', [72, 164], HIP, 'Waiter', 'Carry a tray, hand on your hip', 'g', .44], ['captain', HIP, HIP, 'Captain', 'Hands on your hips', 'g', .36], ['lamp', HEAD, MUSCLE, 'Lamp', 'One hand on your head, one muscle', 'g', .42],
+    ['clock', UP, HANG, 'Clock', 'One arm up, one hand hanging', 'g', .42], ['hug', [20, -120], [20, -120], 'Egg', 'Small like an egg', 'gbl', .05]
+  ].map(([id, L, R, noun, say, who, hard]) => ({ id, L, R, noun, say, who, hard }));
+  const LEGS = [
+    ['', [4, 4], [4, 4], '', '', 'gbl', 0], ['wide', [20, 20], [20, 20], 'Wide', 'feet wide apart', 'gbl', .08], ['tiny', [20, -6, .3], [20, -6, .3], 'Tiny', 'crouch down small', 'gbl', .14],
+    ['dancing', [44, -14], [3, 3], 'Dancing', 'lift one knee', 'gb', .28], ['wobbly', [46, -52], [1, 1], 'Wobbly', 'stand on one leg', 'gb', .32], ['crabby', [62, -8], [62, -8], 'Crabby', 'bend your knees out', 'gb', .3],
+    ['leaning', [3, 3], [6, 6], 'Leaning', 'lean to the side', 'gb', .34, 16], ['giant', [31, 31], [31, 31], 'Giant', 'feet very wide apart', 'g', .28], ['surfing', [56, 0], [40, 40], 'Surfing', 'bend one knee', 'g', .46],
+    ['kicking', [58, 58], [-3, -3], 'Kicking', 'one leg out to the side', 'g', .56, 10]
+  ].map(([id, l, r, adj, say, who, hard, lean = 0]) => ({ id, l, r, adj, say, who, hard, lean }));
+  // Some pairs are old friends with a name of their own.
+  const KNOWN = { 'star+wide': 'Starfish', 'strong+crabby': 'Crab', 'plane+wobbly': 'Flamingo', 'diver+wobbly': 'Tree', 'tower+leaning': 'Banana', 'diver+leaning': 'Bendy Tree', 'plane+surfing': 'Surfer', 'hug+tiny': 'Tiny Egg', 'crown+tiny': 'Mushroom', 'disco+kicking': 'Karate', 'tower+tiny': 'Frog', 'star+crabby': 'Spider', 'penguin+': 'Penguin', 'tower+wide': 'Rocket', 'star+tiny': 'Flower', 'plane+crabby': 'Sumo', 'scarecrow+wobbly': 'Puppet' };
+  const pose = (arm, leg) => { const name = (KNOWN[arm.id + '+' + leg.id] || `${leg.adj} ${arm.noun}`.trim()) + '!'; return { id: `${arm.id}+${leg.id}`, arm: arm.id, leg: leg.id, word: name, say: `${name} ${arm.say}${leg.say ? ', and ' + leg.say : ''}!`, L: arm.L, R: arm.R, l: leg.l, r: leg.r, lean: leg.lean, hard: arm.hard + leg.hard, arms: arm.id === 'hug' ? false : undefined, even: '' + arm.L === '' + arm.R && '' + leg.l === '' + leg.r && !leg.lean }; };
+  const STAND = { id: 'stand', word: '', say: '', L: [7, 5], R: [7, 5], l: [4, 4], r: [4, 4], lean: 0 };
 
   // Who is playing decides the poses, the pace, and how close is close enough.
   //  reach: how far a hand or foot may be from its place for full marks; twice that scores nothing. pass: how much of the
   //  pose has to be right. must: the least that any one raised hand or foot can score, so a forgotten leg does not slip by.
-  //  soft makes that easier for hands than for feet. strict also checks the hands and feet that the pose leaves alone.
+  //  peak: how hard the last walls get. soft makes the limit easier for hands than for feet. strict also checks the hands and feet that the pose leaves alone.
   //  neat: how exact a match earns two and three stars. ease: how much easier it gets as the hole grows.
   //  gap: how much wider than the body the hole is cut. wait: how long a wall stands still for, while its hole slowly grows.
   const LEVELS = {
-    grown: { kind: 'rumble', name: 'Captain Rumble', walls: 10, reach: .095, pass: .78, must: .4, strict: true, gap: .045, rest: .35, time: [8.5, 4.8], ease: 0, neat: [.74, .86], wait: 0, hold: 0, sidestep: .24, mirror: false, crouch: .72,
-      first: ['plane', 'robot'], poses: ['star', 'sign', 'disco', 'crab', 'flamingo', 'banana', 'teapot', 'archer', 'surfer', 'kick', 'tree'] },
-    big: { kind: 'chomp', name: 'Chomp', walls: 8, reach: .125, pass: .62, must: .5, soft: .25, gap: .1, rest: .12, time: [11, 8.5], ease: .12, neat: [.66, .82], wait: 6, hold: .55, sidestep: 0, mirror: true, crouch: .55,
-      first: ['star', 'strong'], poses: ['plane', 'robot', 'sign', 'disco', 'crab', 'flamingo', 'banana', 'teapot', 'egg', 'head', 'tall'] },
-    little: { kind: 'pip', name: 'Pip', walls: 6, reach: .2, pass: .52, must: .05, gap: .16, rest: 0, time: [10, 10], ease: .4, neat: [0, .8], wait: 8, hold: .35, sidestep: 0, mirror: true, crouch: .38, kind_: true,
-      first: ['star', 'egg'], poses: ['plane', 'tall', 'hello', 'head', 'strong'] }
+    grown: { who: 'g', kind: 'rumble', name: 'Captain Rumble', walls: 10, reach: .095, pass: .78, must: .4, strict: true, gap: .045, rest: .35, time: [8.5, 4.8], ease: 0, neat: [.74, .86], wait: 0, hold: 0, sidestep: .24, mirror: false, crouch: .72, peak: 1 },
+    big: { who: 'b', kind: 'chomp', name: 'Chomp', walls: 8, reach: .125, pass: .62, must: .5, soft: .25, gap: .1, rest: .12, time: [11, 8.5], ease: .12, neat: [.66, .82], wait: 6, hold: .55, sidestep: 0, mirror: true, crouch: .55, peak: .6 },
+    little: { who: 'l', kind: 'pip', name: 'Pip', walls: 6, reach: .2, pass: .52, must: .05, gap: .16, rest: 0, time: [10, 10], ease: .4, neat: [0, .8], wait: 8, hold: .35, sidestep: 0, mirror: true, crouch: .38, kind_: true, peak: .26 }
   };
 
   // Put a pose on a body of these proportions.
@@ -76,7 +74,7 @@
   // score is 0 to 1, neat is how exact the match is (for the stars), and ok says which joints are in place. Only what the pose asks for counts fully; the rest of the body counts as much as
   // the level's 'rest', so nobody scores for just standing there. slack (0 to 1) is how far the hole has grown while waiting.
   function fit(me, p, target, level, b = AVERAGE, shift = 0, slack = 0) {
-    const reach = level.reach * (1 + slack * level.ease * 1.5), still = build(BY.stand, b, false, shift); let sum = 0, all = 0, least = 1, fine = 0; const ok = {};
+    const reach = level.reach * (1 + slack * level.ease * 1.5), still = build(STAND, b, false, shift); let sum = 0, all = 0, least = 1, fine = 0; const ok = {};
     const drop = still.nose.y - target.nose.y, crouched = drop > .07;
     for (const k in WEIGHT) {
       if (p.arms === false && (k[0] === 'w' || k[0] === 'e')) { ok[k] = true; continue; }
@@ -97,9 +95,22 @@
     const segs = [...PARTS.map(([a, b, r]) => [j[a], j[b], r]), [chest, seat, .15], [j.nose, crown, .17], [{ x: crown.x - uy * .15, y: crown.y + ux * .15 }, { x: crown.x + uy * .15, y: crown.y - ux * .15 }, .1]]; // the last one is for the hat
     return (x, y) => { let best = 9; for (const [a, b, r] of segs) { const dx = b.x - a.x, dy = b.y - a.y, k = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = Math.hypot(x - a.x - dx * k, y - a.y - dy * k) - r; if (d < best) best = d; } return best; };
   }
-  const course = (level, rnd = Math.random) => { const bag = []; while (bag.length < level.walls) { const mixd = level.poses.slice().sort(() => rnd() - .5); bag.push(...mixd.filter(id => id !== bag[bag.length - 1])); } const list = [...level.first, ...bag.filter(id => !level.first.includes(id))].slice(0, level.walls);
-    return list.map((id, i) => ({ pose: BY[id], flip: rnd() < .5, shift: level.sidestep && i > 1 ? [-1, 0, 1][Math.floor(rnd() * 3)] * level.sidestep : 0 })); };
+  // Every pose a level can ask for. A pose that standing still would pass is left out, even once its hole has grown.
+  const every = level => level.all ||= ARMS.flatMap(arm => LEGS.filter(leg => arm.who.includes(level.who) && leg.who.includes(level.who) && (arm.id === 'hug') <= (leg.id === 'tiny')).map(leg => pose(arm, leg))).filter(p => {
+    const still = build(STAND); return [false, true].every(flip => [0, level.kind_ ? 0 : 1].every(slack => !fit(still, p, build(p, AVERAGE, flip), level, AVERAGE, 0, slack).pass));
+  });
+  // One round: easy poses first, harder ones later, no arms twice, and nothing from the last few rounds if it can be helped.
+  function course(level, r, recent = []) {
+    const list = []; let left = every(level);
+    for (let i = 0; i < level.walls; i++) {
+      const aim = .05 + (level.peak - .05) * (i / (level.walls - 1)) ** 1.1, before = list[i - 1];
+      const weight = p => Math.exp(-(((p.hard - aim) / .13) ** 2)) * (recent.includes(p.id) ? .04 : 1) * (before && before.pose.leg === p.leg ? .25 : 1) * (before && before.pose.arm === p.arm ? 0 : list.some(q => q.pose.arm === p.arm) ? .12 : 1) + 1e-9;
+      const p = r.weigh(left, weight); left = left.filter(q => q !== p);
+      list.push({ pose: p, flip: !p.even && r.chance(.5), shift: level.sidestep && i > 1 ? r.pick([-1, 0, 1]) * level.sidestep : 0 });
+    }
+    return list;
+  }
 
-  root.Poses = { POSES, BY, LEVELS, KEYS, MARK, AVERAGE, build, read, measure, fit, outside, course, clamp, mix };
+  root.Poses = { ARMS, LEGS, STAND, LEVELS, pose, every, KEYS, MARK, AVERAGE, build, read, measure, fit, outside, course, clamp, mix };
   if (typeof module !== 'undefined') module.exports = root.Poses;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -6,8 +6,8 @@ const rnd = (a, b) => a + Math.random() * (b - a), one = a => a[Math.floor(Math.
 
 // ---- the two ways to play. Distances are in blocks; 'warn' is how many seconds ahead a move is called.
 const PLAYERS = {
-  big: { kind: 'chomp', name: 'Chomp', ease: 1.05, base: 8, warn: 2.6, gap: [4.4, 5.2], order: ['jump', 'duck', 'punch', 'left', 'kick', 'right'], more: ['jump', 'duck', 'punch', 'kick', 'left', 'right', 'jump', 'duck'], patient: false },
-  little: { kind: 'pip', name: 'Pip', ease: 1.3, base: 6.2, warn: 3.4, gap: [5.2, 6], order: ['jump', 'punch', 'duck'], more: ['jump', 'duck', 'punch', 'jump', 'punch', 'duck'], patient: true }
+  big: { kind: 'chomp', name: 'Chomp', ease: 1.05, warn: 2.6, patient: false, ...Course.RULES.big }, // how many obstacles, how far apart and how fast: RULES in course.js
+  little: { kind: 'pip', name: 'Pip', ease: 1.3, warn: 3.4, patient: true, ...Course.RULES.little }
 };
 const CALL = {
   run: ['Run!', '#18b39b', 'Run, run, run!'], jump: ['Jump!', '#ff9f43', 'Jump!'], duck: ['Duck!', '#5ec8f2', 'Duck down!'], left: ['This way!', '#ffc531', 'This way! To the left!'], right: ['This way!', '#ffc531', 'This way! To the right!'],
@@ -37,25 +37,31 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(56, 1, .1,
 scene.fog = new THREE.Fog('#8fdcf2', 34, 92); scene.background = new THREE.Color('#8fdcf2');
 const sky = new THREE.HemisphereLight('#ffffff', '#cdb08a', .68), sun = new THREE.DirectionalLight('#fff4dc', .5);
 sun.position.set(-9, 17, 9); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 14, bottom: -26, near: 1, far: 60 }); sun.shadow.bias = -.0012; scene.add(sky, sun, sun.target); sun.target.position.set(0, 0, -6);
-const SKY = ['#8fdcf2', '#b4e6c6', '#ffb98a'].map(c => new THREE.Color(c)), SEA = ['#22bcd2', '#159a95', '#ff7426'].map(c => new THREE.Color(c));
-const sea = new THREE.Mesh(new THREE.PlaneGeometry(160, 260, 1, 60), W.bend(new THREE.MeshLambertMaterial({ color: SEA[0] }))); sea.rotation.x = -Math.PI / 2; sea.position.set(-85, -.42, -70); sea.receiveShadow = true; scene.add(sea);
-const volcano = at(W.volcano(), 26, -14, -118), ship = at(W.ship(), -21, -.9, -40); ship.rotation.y = .7; ship.traverse(o => { o.castShadow = o.receiveShadow = false; }); volcano.castShadow = volcano.receiveShadow = false; scene.add(volcano, ship);
+const SKY = [0, 1, 2].map(() => new THREE.Color()), SEA = [0, 1, 2].map(() => new THREE.Color()); // filled in for each run by scenery()
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(160, 260, 1, 60), W.bend(new THREE.MeshLambertMaterial())); sea.rotation.x = -Math.PI / 2; sea.position.set(-85, -.42, -70); sea.receiveShadow = true; scene.add(sea);
+const plain = o => { o.traverse(q => { q.castShadow = q.receiveShadow = false; }); return o; }, views = Places.VIEWS.map(() => null), friends = Places.FRIENDS.map(() => null), air = W.weather(22, 18, 56, 8); scene.add(air); let friend = null, course = null, land = [], avoid = [];
 const clouds = [[-30, 26, -95], [6, 32, -110], [38, 27, -92], [-8, 22, -120]].map(p => { const c = at(W.cloud(), ...p); c.castShadow = c.receiveShadow = false; scene.add(c); return c; });
 const dinos = { big: W.dino('chomp'), little: W.dino('pip') }; scene.add(dinos.big.all, dinos.little.all); dinos.little.all.scale.setScalar(.86);
 const parrot = W.parrot(); scene.add(parrot);
 
 let dist = 0, total = 400, zone = 0;
 const zoneAt = s => clamp(Math.floor(s / total * 3), 0, 2);
-const slabs = Array.from({ length: 30 }, (_, i) => { const m = new THREE.Mesh(W.SLAB[0][i % 2], W.solid); m.receiveShadow = true; m.userData = { i }; scene.add(m); return m; });
-const props = Array.from({ length: 64 }, () => { const m = new THREE.Mesh(W.SCENE[0][0], W.solid); m.castShadow = true; scene.add(m); return m; });
+const slabs = Array.from({ length: 30 }, (_, i) => { const m = new THREE.Mesh(Places.place('beach').slabs[i % 2], W.solid); m.receiveShadow = true; m.userData = { i }; scene.add(m); return m; });
+const props = Array.from({ length: 64 }, () => { const m = new THREE.Mesh(Places.place('beach').props[0], W.solid); m.castShadow = true; scene.add(m); return m; });
 const foam = Array.from({ length: 26 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, .14, .3), W.bend(new THREE.MeshLambertMaterial({ color: '#fff', transparent: true, opacity: .75 }))); scene.add(m); return m; });
 function plant(m, s) {
-  const z = zoneAt(s), left = Math.random() < (z === 1 ? .34 : .16), set = W.SCENE[z];
-  m.geometry = left && z !== 1 ? set[z ? 2 : 3] : one(set); const k = left ? rnd(.6, .85) : rnd(.8, 1.2); m.scale.setScalar(k); m.rotation.y = rnd(0, 6.28);
-  m.position.x = left ? (z === 1 ? rnd(-10, -8) : rnd(-7, -6)) : (z === 1 ? 7.6 : 6.2) + Math.random() ** 1.4 * 16; m.position.y = m.position.x > 15.5 ? 1.2 : 0; m.userData.s = s;
+  const P = land[zoneAt(s)], set = P.props, thick = P.thick, left = Math.random() < (thick ? .34 : .16);
+  let g = one(set); if (g === set[P.rare] && Math.random() < .8) g = one(set); m.geometry = left && P.low ? set[one(P.low)] : g; // landmarks are rare
+  const k = left ? rnd(.6, .85) : rnd(.8, 1.2); m.scale.setScalar(k); m.rotation.y = rnd(0, 6.28);
+  m.position.x = left ? (thick ? rnd(-10, -8) : rnd(-7, -6)) : (thick ? 7.6 : 6.2) + Math.random() ** 1.4 * 16; m.position.y = m.position.x > 15.5 ? 1.2 : 0; m.userData.s = s;
+}
+function scenery() { // the colours, the big thing on the horizon and the friend out at sea, for the run that is planned
+  land = course.places.map(Places.place); land.forEach((p, i) => { SKY[i].set(p.sky[Math.floor(course.sky * 97 + i) % p.sky.length]); SEA[i].set(p.sea[Math.floor(course.sky * 31 + i) % p.sea.length]); });
+  const swap = (list, make, k, put) => { const i = Math.floor(k * list.length); list[i] ||= put(plain(make[i]())); list.forEach((o, j) => o && (o.visible = j === i)); return list[i]; };
+  swap(views, Places.VIEWS, course.view, o => { at(o, 26, -14, -118); scene.add(o); return o; }); friend = swap(friends, Places.FRIENDS, course.friend, o => { at(o, -21, -.9, -40); o.rotation.y = .7; scene.add(o); return o; });
 }
 function lay() { // set the whole island out afresh
-  slabs.forEach((m, i) => { m.userData.s = (i - 3) * 4; m.geometry = W.SLAB[zoneAt(m.userData.s)][i % 2]; });
+  slabs.forEach((m, i) => { m.userData.s = (i - 3) * 4; m.geometry = land[zoneAt(m.userData.s)].slabs[i % 2]; });
   props.forEach((m, i) => plant(m, -8 + i / props.length * 112)); foam.forEach((m, i) => { m.userData.s = -6 + i / foam.length * 104; m.position.x = rnd(-34, -8.4); m.scale.x = rnd(1.4, 4); });
 }
 
@@ -79,37 +85,31 @@ function cue(name, soft) {
 }
 const tell = (name, cut) => Sound.say(CALL[name][2], cut);
 
-function plan() { // lay out obstacles and coins for one run
-  obs.forEach(o => scene.remove(o.mesh)); obs = []; coins.forEach(c => { c.visible = false; c.userData.s = -99; });
-  let s = P.base * 6.5; const list = [...P.order, ...P.more.slice().sort(() => Math.random() - .5)];
-  for (let i = P.order.length; i < list.length; i++) if (list[i] === list[i - 1]) { const j = list.findIndex((q, k) => k > i && q !== list[i]); if (j > 0) [list[i], list[j]] = [list[j], list[i]]; }
-  let c = 0; const put = (ss, x, y) => { const m = coins[c++ % coins.length]; (m.userData.q ||= []).push([ss, x, y]); }; coins.forEach(m => { m.userData.q = []; });
-  list.forEach((type, i) => {
-    const mesh = type === 'left' || type === 'right' ? W.OB.side(type) : W.OB[type](); scene.add(mesh);
-    obs.push({ type, s, mesh, state: 'ahead', hits: type === 'punch' && P === PLAYERS.big && i > 6 ? 2 : 1, pend: 0, shake: 0, wait: P.patient || i < 2, t: 0 });
-    const x = P.patient || i % 3 ? 0 : one([-2.2, 2.2]); for (let k = 0; k < 5; k++) put(s - P.base * 2.6 + k * 1.3 - 4, x, .5);
-    if (type === 'jump') for (let k = 0; k < 5; k++) put(s - 2.4 + k * 1.2, 0, 2.6 + Math.sin(k / 4 * 3.14) * 1.2);
-    s += P.base * rnd(...P.gap);
-  });
-  const mesh = W.OB.chest(); scene.add(mesh); obs.push({ type: 'chest', s: s + 4, mesh, state: 'ahead', hits: 3, pend: 0, shake: 0, wait: true, t: 0 }); total = s + 4;
-  coins.forEach(m => { const q = m.userData.q.sort((a, b) => a[0] - b[0]).shift(); if (q) { m.userData.s = q[0]; m.position.x = q[1]; m.userData.y = q[2]; m.visible = true; } });
+function plan(seed) { // lay out obstacles and coins for one run. The same seed gives the same run again; without one it is a new run, in places the last one did not visit.
+  obs.forEach(o => { scene.remove(o.mesh); o.mesh.traverse(q => q.geometry?.dispose()); }); obs = []; coins.forEach(c => { c.visible = false; c.userData.s = -99; c.userData.q = []; });
+  if (seed === undefined) avoid = Tracker.keep('places') || []; course = Course.course(who, new Rand(seed), avoid); total = course.total; if (mode !== 'title') Tracker.keep('places', course.places); scenery();
+  const add = (type, s, mesh, more) => { scene.add(mesh); obs.push({ type, s, mesh, state: 'ahead', hits: 1, pend: 0, shake: 0, wait: true, t: 0, ...more }); };
+  course.items.forEach((q, i) => add(q.type, q.s, Places.OB[Course.kindOf(q.type)][q.look](q.type), { look: q.look, hits: q.hits, wait: P.patient || i < 2 }));
+  add('chest', total, W.OB.chest(...Places.CHESTS[Math.floor(course.chest * Places.CHESTS.length)]), { hits: 3 });
+  course.coins.forEach((c, i) => coins[i % coins.length].userData.q.push(c)); coins.forEach(m => { if (m.userData.q.length) { m.visible = true; next(m); } });
 }
-
-function reset(w) {
+function reset(w, seed) {
   who = w; P = PLAYERS[w]; D = dinos[w]; dist = 0; v = 0; stars = gold = misses = 0; rush = leap = hold = null; lane = 0; slow = 0; runAsk = 0; waited = 0; blocked = ''; prize = null; cracks = 0; stateT = 0;
-  [eggMesh, critter].forEach(m => m && scene.remove(m)); eggMesh = critter = null; plan(); lay(); last = {};
+  [eggMesh, critter].forEach(m => m && scene.remove(m)); eggMesh = critter = null; plan(seed); lay(); last = {};
   for (const k in dinos) { const d = dinos[k]; d.all.visible = k === w; d.all.position.set(0, 0, 0); d.all.rotation.set(0, 0, 0); d.hop = d.duck = d.lean = d.cheer = d.dizzy = 0; }
   $('meBody').setAttribute('fill', w === 'big' ? '#18b39b' : '#b25be0'); moves.ease = P.ease; Sound.lively(0);
 }
 
-function go(w) { // a new run: with the camera it waits for a still pose, without it starts at once
-  reset(w); ['title', 'end', 'stop', 'album'].forEach(i => { $(i).hidden = true; }); $('hud').hidden = false; menuOpen = false; cue(null);
+function go(w, seed) { // a new run: with the camera it waits for a still pose, without it starts at once
+  mode = 'wait'; reset(w, seed); Sound.tune('stomp', course.key); sign(); ['title', 'end', 'stop', 'album'].forEach(i => { $(i).hidden = true; }); $('hud').hidden = false; menuOpen = false; cue(null);
   $('eye').hidden = !cameraOn; $('keysHelp').hidden = !keysOn; $('keysHelp').textContent = matchMedia('(pointer:coarse)').matches ? 'Swipe up to jump, down to duck, sideways to dodge. Tap to punch.' : 'Arrow keys jump, duck and dodge. P punches, K kicks.';
-  if (cameraOn) { moves.restart(); mode = 'wait'; nagAt = clock + 1; } else { mode = 'run'; autoRun = true; Sound.say('Ready? Run!'); Sound.lively(1); }
+  if (cameraOn) { moves.restart(); mode = 'wait'; nagAt = clock + 1; } else { mode = 'run'; autoRun = true; Sound.say(`Welcome to ${course.name}! Run!`); Sound.lively(1); }
 }
+function sign() { const e = $('isle'); e.textContent = course.name; e.className = keysOn ? 'big high' : 'big'; e.hidden = false; // the key hints need the bottom of the screen
+  e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
 
 // ---- a move arrives, from the camera or from a key
-const fits = (o, n) => o.type === n || (o.type === 'chest' && (n === 'punch' || n === 'kick' || (P.patient && n === 'jump'))) || (P.patient && o.type === 'punch' && n === 'kick') || ((o.type === 'punch' || o.type === 'kick') && o.t > 5 && (n === 'punch' || n === 'kick'));
+const fits = (o, n) => o.type === n || (o.type === 'chest' && (n === 'punch' || n === 'kick' || (P.patient && n === 'jump'))) || (P.patient && (o.type === 'punch' || o.type === 'kick') && (n === 'punch' || n === 'kick')) || ((o.type === 'punch' || o.type === 'kick') && o.t > 5 && (n === 'punch' || n === 'kick'));
 function onMove(n) {
   if (mode === 'hatch') { crack(); return; }
   if (mode !== 'run' || blocked || menuOpen || slow > 0) return;
@@ -124,10 +124,10 @@ function onMove(n) {
 function cheer(o) { stars++; misses = 0; cue(null); Sound.fx('star'); burst(D.all.position.x, 2, -1, 12, ['#ffc531', '#fff', '#ffe48a'], .22, 5); if (o.type !== 'chest' && Math.random() < .6) Sound.say(one(PRAISE), false); }
 function strike(o) {
   o.hits--; o.shake = .4; const z = -(o.s - dist);
-  if (o.hits > 0) { Sound.fx('hit'); burst(0, 1.2, z + 1, 10, o.type === 'chest' ? ['#ffc531', '#cc5a3a'] : ['#c98643', '#a5652c'], .28, 5); return; }
+  if (o.hits > 0) { Sound.fx('hit'); burst(0, 1.2, z + 1, 10, Places.BITS[o.look] || ['#ffc531', '#cc5a3a'], .28, 5); return; }
   Sound.fx('smash');
   if (o.type === 'chest') { o.state = 'clear'; cheer(o); treasure(o); return; }
-  burst(0, .6, z, 60, o.type === 'kick' ? ['#b56a34', '#c67a3e', '#6b7285', '#2f7fe0'] : ['#c98643', '#a5652c', '#fff3d6', '#f0433a'], .55, 11); o.mesh.visible = false; o.state = 'clear'; cheer(o);
+  burst(0, .6, z, 60, Places.BITS[o.look], .55, 11); o.mesh.visible = false; o.state = 'clear'; cheer(o);
 }
 function bump(o) { // missed it: a wobble, a laugh, and on we go
   o.state = 'bumped'; misses++; slow = 1; v = 0; rush = null; D.dizzy = 1; cue(null); Sound.fx('bump'); Sound.say(one(['Oopsy! Keep going!', 'Boing! On we go!', 'Whoops! Nearly!']), true); burst(D.all.position.x, 1.8, -1, 14, ['#ffc531', '#fff'], .2, 4); o.fly = { vy: 9, vz: -10, w: rnd(-4, 4) };
@@ -147,7 +147,7 @@ function crack() {
 }
 function finish() {
   mode = 'end'; stateT = 0; const other = who === 'big' ? 'little' : 'big', n = PLAYERS[other].name; $('end').hidden = false; $('hud').hidden = true; moves.handAt = 0;
-  $('endTitle').textContent = `You found ${prize.name}!`; $('endText').textContent = `${stars} stars and ${gold} coins.` + (cameraOn ? ` ${n}'s turn next. Hold one hand up high to start.` : '');
+  $('endTitle').textContent = `You found ${prize.name}!`; $('endText').textContent = `${stars} stars and ${gold} coins on ${course.name}.` + (cameraOn ? ` ${n}'s turn next. Hold one hand up high to start.` : '');
   $('endPic').innerHTML = cameraOn ? pic('hand') : ''; $('next').textContent = `${n}'s turn`; $('next').onclick = () => go(other); $('same').textContent = `${P.name} again`; $('same').onclick = () => go(who);
   if (cameraOn) Sound.say(`${n}, your turn! Put your hand up high!`, false);
 }
@@ -179,7 +179,7 @@ function hear() {
 }
 Tracker.onFrame = t => {
   if (!cameraOn) return; hear();
-  if (mode === 'wait' && moves.phase === 'go' && !moves.hint) { mode = 'run'; cue(null); tip(''); runAsk = -1; Sound.fx('call'); Sound.say('Ready? Run!'); Sound.lively(1); cue('run'); setTimeout(() => { if ($('cue').dataset.k === 'run') cue(null); }, 1800); }
+  if (mode === 'wait' && moves.phase === 'go' && !moves.hint) { mode = 'run'; cue(null); tip(''); runAsk = -1; Sound.fx('call'); sign(); Sound.say(`Welcome to ${course.name}! Run!`); Sound.lively(1); cue('run'); setTimeout(() => { if ($('cue').dataset.k === 'run') cue(null); }, 1800); }
   if (mode === 'end' && stateT > 1.5 && moves.handAt && t - moves.handAt > 900) go(who === 'big' ? 'little' : 'big');
 };
 function watch() { // stop the game when the player is too close, off the mat or out of view
@@ -203,7 +203,7 @@ function menu(open) { menuOpen = open; if (open) { $('stopText').textContent = '
 function tick(dt) {
   const o = obs.find(q => q.state !== 'done'), d = o ? o.s - dist : 99, cam_ = cameraOn, running = autoRun && keysOn ? true : moves.on.run, smash = o && ['punch', 'kick', 'chest'].includes(o.type);
   let want = running ? P.base * (keysOn ? 1 : .82 + .42 * clamp((moves.cadence - 90) / 130, 0, 1)) : 0;
-  if (o && o.state === 'ahead' && d < P.warn * P.base) { o.state = 'cue'; o.t = 0; const k = o.type === 'punch' && P.patient ? 'smash' : o.type; cue(k); Sound.fx('call'); tell(k); }
+  if (o && o.state === 'ahead' && d < P.warn * P.base) { o.state = 'cue'; o.t = 0; const k = P.patient && (o.type === 'punch' || o.type === 'kick') ? 'smash' : o.type; cue(k); Sound.fx('call'); tell(k); }
   if (o && o.state === 'cue') {
     o.t += dt; want = Math.max(want, P.base * .7); const stand = smash ? 2.9 : 3.4, pause = smash || o.wait || misses >= 2;
     if (pause) want = Math.min(want, Math.max(0, (d - stand) * 2.6));
@@ -251,7 +251,7 @@ function frame(nowMs) {
   if (eggMesh) { eggMesh.userData.wob = Math.max(0, (eggMesh.userData.wob || 0) - dt * 2); eggMesh.rotation.z = Math.sin(t * 24) * .22 * eggMesh.userData.wob + Math.sin(t * 3) * .05; }
 
   // the island slides past
-  for (const m of slabs) { while (m.userData.s < dist - 14) { m.userData.s += slabs.length * 4; m.geometry = W.SLAB[zoneAt(m.userData.s)][m.userData.i % 2]; } m.position.z = -(m.userData.s - dist); }
+  for (const m of slabs) { while (m.userData.s < dist - 14) { m.userData.s += slabs.length * 4; m.geometry = land[zoneAt(m.userData.s)].slabs[m.userData.i % 2]; } m.position.z = -(m.userData.s - dist); }
   for (const m of props) { if (m.userData.s < dist - 11) plant(m, m.userData.s + 112); m.position.z = -(m.userData.s - dist); }
   for (const m of foam) { if (m.userData.s < dist - 8) m.userData.s += 104; m.position.z = -(m.userData.s - dist); m.position.y = -.36 + Math.sin(t * 1.7 + m.userData.s) * .07; }
   for (const m of coins) if (m.visible) { m.position.z = -(m.userData.s - dist); m.position.y = m.userData.y + Math.sin(t * 3 + m.userData.s) * .08; m.rotation.y = t * 3 + m.userData.s * .3; }
@@ -264,7 +264,8 @@ function frame(nowMs) {
   bit.forEach((b, i) => { if (b.life <= 0) return; b.life -= dt; b.vy -= 22 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt + sp * dt; if (b.y < .1) { b.y = .1; b.vy *= -.42; b.vx *= .7; b.vz *= .7; } const s = b.life > 0 ? b.s * Math.min(1, b.life * 3) : 0; bits.setMatrixAt(i, M4.compose(V3.set(b.x, b.y, b.z), Q.setFromEuler(E3.set(b.r += b.w * dt, b.r, 0)), S3.set(s, s, s))); }); bits.instanceMatrix.needsUpdate = true;
   const p = mode === 'title' ? 0 : clamp(dist / total, 0, 1) * 3, a = clamp(Math.floor(p), 0, 2), b = Math.min(2, a + 1), k = clamp((p - a - .7) / .3, 0, 1);
   scene.background.copy(SKY[a]).lerp(SKY[b], k); scene.fog.color.copy(scene.background); sea.material.color.copy(SEA[a]).lerp(SEA[b], k); document.body.style.background = '#' + scene.background.getHexString();
-  ship.position.y = -.95 + Math.sin(t * .9) * .2; ship.rotation.z = Math.sin(t * .8) * .03; ship.position.z = -40 + Math.min(30, p * 22); ship.visible = p < 1.4; clouds.forEach((c, i) => { c.position.x += dt * (.4 + i * .12); if (c.position.x > 70) c.position.x = -70; });
+  { const kind = land[clamp(Math.floor(p + .15), 0, 2)].air; if (kind !== air.kind) air.set(kind); air.tick(dt, t, sp); const sails = friend === friends[0] || friend === friends[1] || friend === friends[3]; friend.position.y = -.95 + (sails ? Math.sin(t * .9) * .2 : 0); friend.rotation.z = sails ? Math.sin(t * .8) * .03 : 0; friend.position.z = -40 + Math.min(30, p * 22); friend.visible = p < 1.4; }
+  clouds.forEach((c, i) => { c.position.x += dt * (.4 + i * .12); if (c.position.x > 70) c.position.x = -70; });
 
   // dinosaurs and the camera man
   const wide = innerWidth > innerHeight, front = ['hatch', 'meet', 'end'].includes(mode);
@@ -288,13 +289,13 @@ async function withCamera(w) {
 }
 function home() { Tracker.close(); cameraOn = keysOn = autoRun = false; mode = 'title'; reset(who); mode = 'title'; menu(false); blocked = ''; Sound.lively(0); cue(null); ['hud', 'end', 'stop', 'album'].forEach(i => { $(i).hidden = true; }); $('title').hidden = false; $('note').className = ''; $('note').textContent = 'Put the camera at chest height next to the TV. The player stands about 2 m back, in view from head to feet. The video stays on this device.'; }
 $('big').onclick = () => withCamera('big'); $('little').onclick = () => withCamera('little'); $('keys').onclick = () => { Sound.start(); keysOn = true; cameraOn = false; go('big'); };
-$('book').onclick = book; $('shut').onclick = () => { $('album').hidden = true; }; $('home').onclick = $('home2').onclick = home; $('menu').onclick = () => menu(true); $('go').onclick = () => menu(false); $('redo').onclick = () => go(who); $('cams').onclick = async () => { await Tracker.next(); go(who); };
+$('book').onclick = book; $('shut').onclick = () => { $('album').hidden = true; }; $('home').onclick = $('home2').onclick = home; $('menu').onclick = () => menu(true); $('go').onclick = () => menu(false); $('redo').onclick = () => go(who, course.seed); $('cams').onclick = async () => { await Tracker.next(); go(who, course.seed); };
 $('full').onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch {} };
 const KEY = { ArrowUp: 'jump', ArrowDown: 'duck', ArrowLeft: 'left', ArrowRight: 'right', p: 'punch', P: 'punch', k: 'kick', K: 'kick' };
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('album').hidden) $('album').hidden = true; else if (mode !== 'title' && mode !== 'end') menu(!menuOpen); return; } if (keysOn && KEY[e.key] && !e.repeat) { e.preventDefault(); onMove(KEY[e.key]); } });
 let touch = null; $('world').addEventListener('pointerdown', e => { touch = [e.clientX, e.clientY]; });
 addEventListener('pointerup', e => { if (!touch || !keysOn) { touch = null; return; } const dx = e.clientX - touch[0], dy = e.clientY - touch[1]; touch = null; if (Math.hypot(dx, dy) < 24) { const o = obs.find(q => q.state !== 'done'); onMove(o?.type === 'kick' ? 'kick' : 'punch'); } else onMove(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'jump' : 'duck'); });
 document.addEventListener('visibilitychange', () => { before = performance.now(); if (document.hidden && mode === 'run' && !menuOpen) menu(true); });
-window.Game = { onMove, get state() { return { mode, who, dist, total, v, stars, gold, misses, blocked, cue: $('cue').dataset.k || '', ob: obs.find(q => q.state !== 'done') }; } };
+window.Game = { onMove, get state() { return { mode, who, seed: course.seed, name: course.name, places: course.places, dist, total, v, stars, gold, misses, blocked, cue: $('cue').dataset.k || '', ob: obs.find(q => q.state !== 'done') }; }, go, get obs() { return obs; } };
 reset('big'); mode = 'title'; requestAnimationFrame(frame);
 }
