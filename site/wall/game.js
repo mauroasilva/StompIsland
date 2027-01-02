@@ -1,16 +1,16 @@
 // Scenes, walls and screens. poses.js decides whether a pose fits; this file shows it.
 {
 Sound.tune('wall'); Tracker.moves.near = 1.5;
-const $ = id => document.getElementById(id), W = World, { at, group, model } = W, { build, read, measure, fit, outside, course, clamp, mix, LEVELS, KEYS } = Poses;
+const $ = id => document.getElementById(id), W = World, { at, group, model } = W, { build, read, measure, fit, outside, course, every, clamp, mix, LEVELS, KEYS, STAND } = Poses, { WIDE, HIGH, SHAPES, paint } = Skins;
 const rnd = (a, b) => a + Math.random() * (b - a), one = a => a[Math.floor(Math.random() * a.length)];
-const K = 2.75, FLOOR = .16, CELL = .2, WIDE = 48, HIGH = 27, FAR = 48, STOP = -3.6; // K: blocks per nose-to-ankle height
+const K = 2.75, FLOOR = .16, CELL = .2, FAR = 48, STOP = -3.6; // K: blocks per nose-to-ankle height
 
 // ---- stage: a pirate pier at sunset, with the walls sliding out of a dinosaur skull
 const renderer = new THREE.WebGLRenderer({ canvas: $('world'), antialias: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .1, 400), DUSK = '#ffbfa6';
 scene.background = new THREE.Color(DUSK); scene.fog = new THREE.Fog(DUSK, 44, 120);
 const sun = new THREE.DirectionalLight('#ffe9c9', .58); sun.position.set(-8, 15, 11); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 10, bottom: -16, near: 1, far: 50 }); sun.shadow.bias = -.0015; sun.target.position.set(0, 0, -3);
-scene.add(new THREE.HemisphereLight('#fff4ee', '#b98aa6', .7), sun, sun.target);
+const sky = new THREE.HemisphereLight('#fff4ee', '#b98aa6', .7); scene.add(sky, sun, sun.target);
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(300, 200, 1, 60), W.bend(new THREE.MeshLambertMaterial({ color: '#1f9fb8' }))); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -1.5, -75); scene.add(sea);
 const planks = []; for (let i = 0; i < 78; i++) planks.push([0, -.1, 6 - i * .9, 7, .24, .84, ['#b9794a', '#ad6e42', '#c2834f'][i % 3]]); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) planks.push([s * 3.3, -2, 4 - i * 8, .5, 2, .5, '#7d4b2c']);
 const pier = model(planks); pier.castShadow = false; scene.add(pier);
@@ -19,9 +19,18 @@ const BONE = '#fff3d6', SH = '#e6cfa4', DK = '#34164a';
 const skull = model([[0, 7, 0, 17, 7, 7, BONE], [0, 13.6, -.6, 13, 2, 6, BONE], [-7.1, 0, 0, 2.8, 7.4, 6, BONE], [7.1, 0, 0, 2.8, 7.4, 6, BONE], [0, 0, -1.6, 11.6, 7, .4, DK], [-4.3, 9, 3.3, 3.6, 3.4, .6, DK], [4.3, 9, 3.3, 3.6, 3.4, .6, DK], [-4.3, 10, 3.7, 1.1, 1.2, .2, '#ff8a2b'], [4.3, 10, 3.7, 1.1, 1.2, .2, '#ff8a2b'], [-.9, 8, 3.4, .9, 1.5, .5, DK], [.9, 8, 3.4, .9, 1.5, .5, DK], ...[-5, -3, -1, 1, 3, 5].map((x, i) => [x, 5.6 - (i % 2) * .4, 3.2, 1.3, 1.8, .9, '#fff']), [0, 15.5, -.6, 15, 1, 6.4, '#8e1f3a'], [0, 16.5, -.6, 9, 2.2, 5.6, '#8e1f3a'], [0, 15.6, 2.8, 15.2, .5, .3, W.GOLD], [0, 17, 2.4, 2, 1.1, .3, BONE], [-7.1, 7, 3.3, 2.6, .5, .5, SH], [7.1, 7, 3.3, 2.6, .5, .5, SH]]); skull.position.set(0, -.6, -FAR - 4); skull.castShadow = false; scene.add(skull);
 for (const [x, z, k, n] of [[-15, -14, 1, 3], [17, -24, 1.2, 4], [-22, -40, 1.5, 5], [26, -52, 1.6, 5], [14, 0, .8, 2]]) { const isle = model([[0, -1.8, 0, 7 * k, .9, 6 * k, '#f3c98c'], [0, -1, 0, 5 * k, .5, 4 * k, '#f9d9a2']]); isle.position.set(x, 0, z); scene.add(isle); for (let i = 0; i < n; i++) { const g = W.SCENE[0][i < 2 ? i : 2 + i % 5], m = new THREE.Mesh(g, W.solid); m.position.set(x + rnd(-1.8, 1.8) * k, -.6, z + rnd(-1.4, 1.4) * k); m.scale.setScalar(rnd(.7, 1)); m.rotation.y = rnd(0, 6); scene.add(m); } }
 const ship = W.ship(); ship.position.set(-27, -2, -58); ship.rotation.y = .9; scene.add(ship); const orb = new THREE.Mesh(new THREE.BoxGeometry(15, 15, 1), new THREE.MeshBasicMaterial({ color: '#ffe9a8', fog: false })); orb.position.set(-34, 17, -150); scene.add(orb);
-const clouds = [[-40, 30, -130], [18, 38, -140], [52, 26, -120]].map(p => { const c = at(W.cloud(), ...p); c.castShadow = c.receiveShadow = false; c.material.color.set('#ffe3d6'); scene.add(c); return c; });
+const clouds = [[-40, 30, -130], [18, 38, -140], [52, 26, -120]].map(p => { const c = at(W.cloud(), ...p); c.castShadow = c.receiveShadow = false; scene.add(c); return c; });
 const foam = Array.from({ length: 26 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(rnd(1.4, 4), .12, .3), W.bend(new THREE.MeshLambertMaterial({ color: '#dff6f5' }))), x = rnd(6, 30) * one([-1, 1]); m.position.set(x, -1.42, rnd(-60, 4)); scene.add(m); return m; });
 const parrot = W.parrot(); scene.add(parrot);
+
+// The time of day and the weather, different each round: sky, sea, sunlight and its strength, skylight and its strength, the sun or moon, clouds, what falls.
+const MOODS = {
+  sunset: [DUSK, '#1f9fb8', '#ffe9c9', .58, '#b98aa6', .7, '#ffe9a8', '#ffe3d6'], noon: ['#8fdcf2', '#22bcd2', '#fff6e0', .6, '#c9b08a', .68, '#fff6c8', '#ffffff'], dawn: ['#ffd3e0', '#5fb3cf', '#ffe3ea', .55, '#b99ac0', .72, '#fff0f4', '#fff4f8'],
+  night: ['#2b2a63', '#1a4f7a', '#c9d4ff', .5, '#5a4f8f', .72, '#fdf6d8', '#4a4889', 'stars'], mint: ['#b9ecd6', '#1fa895', '#fffbe0', .58, '#8fb09a', .68, '#fffbd8', '#f2fff8'], violet: ['#c9b0f0', '#5b6fd0', '#ffe6fb', .55, '#8f78b8', .72, '#ffe0f4', '#efe4ff', 'petals'],
+  snowy: ['#d5e8f5', '#6fa9c9', '#ffffff', .5, '#a5b6cc', .76, '#ffffff', '#ffffff', 'snow'], gold: ['#ffe2a3', '#2f9fa3', '#fff0c0', .6, '#c2a070', .68, '#fffbe6', '#fff6dc', 'leaves']
+};
+const weather = W.weather(); scene.add(weather);
+function setMood(name) { const [air, water, sunny, power, ground, glow, disc, puff, falls] = MOODS[name]; scene.background.set(air); scene.fog.color.set(air); document.body.style.background = air; sea.material.color.set(water); sun.color.set(sunny); sun.intensity = power; sky.groundColor.set(ground); sky.intensity = glow; orb.material.color.set(disc); clouds.forEach(c => c.material.color.set(puff)); weather.set(falls); }
 
 // ---- the player's dinosaur: a puppet whose limbs follow the joints
 function puppet(kind) {
@@ -47,22 +56,17 @@ const ghost = (() => { const m = W.bend(new THREE.MeshBasicMaterial({ color: '#f
   return { g, m, show(j) { S.forEach(([a, b, , q]) => put(q, j[a], j[b], .14)); put(trunk, { x: (j.sL.x + j.sR.x) / 2, y: (j.sL.y + j.sR.y) / 2 }, { x: (j.hL.x + j.hR.x) / 2, y: (j.hL.y + j.hR.y) / 2 }, .2); head.position.set(j.nose.x * K, FLOOR + j.nose.y * K + .12, 0); } }; })();
 
 // ---- walls made of little blocks
-const SKINS = [
-  (i, j) => { const row = Math.floor(j / 3), off = row % 2 ? 4 : 0; return j % 3 === 2 || (i + off) % 8 === 7 ? '#ffd9c2' : ['#ef5a4c', '#e34c42', '#f56a58'][(row * 5 + Math.floor((i + off) / 8) * 3) % 3]; }, // bricks
-  (i, j) => { for (const [x, y, r] of [[6, 20, 3.2], [15, 7, 2.4], [25, 21, 2.6], [35, 9, 3.4], [42, 20, 2.5], [4, 6, 2], [44, 4, 1.8], [16, 23, 1.6]]) if (Math.hypot(i - x, j - y) < r) return '#e0a11f'; return (i + j) % 5 ? '#ffd23f' : '#ffdb5c'; }, // cheese
-  (i, j) => { const e = Math.min(i, WIDE - 1 - i, HIGH - 1 - j, j); return e < 2 ? ((i + j) % 4 < 2 ? '#1f8f4d' : '#2fae5f') : e < 3 ? '#e9ffd8' : (i * 7 + j * 11) % 29 === 0 ? '#34164a' : '#ff5f7a'; }, // watermelon
-  (i, j) => (i % 6 === 5 || j % 5 === 4) ? '#5f3320' : (i % 6 === 0 || j % 5 === 3) ? '#9a5a38' : '#7e452a', // chocolate
-  (i, j) => Math.floor((i + j) / 4) % 2 ? '#ff6f91' : '#fff3f0', // candy stripes
-  (i, j) => (i * 13 + j * 7) % 17 === 0 ? '#fff' : (Math.floor(i / 5) + Math.floor(j / 4)) % 2 ? '#8fdcf5' : '#a9e8fb', // ice
-  (i, j) => Math.hypot((i % 12) - 5.5, (j % 9) - 4) < 2.6 ? ['#ffc531', '#2cc4ab', '#ff6f91', '#8a63d6'][(Math.floor(i / 12) + Math.floor(j / 9) * 3) % 4] : '#fff3d6' // spots
-];
 const cube = new THREE.BoxGeometry(CELL, CELL, .7), blockMat = W.bend(new THREE.MeshLambertMaterial()), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E3 = new THREE.Euler(), V = new THREE.Vector3(), SC = new THREE.Vector3(), COL = new THREE.Color();
 const mesh = new THREE.InstancedMesh(cube, blockMat, WIDE * HIGH); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; scene.add(mesh);
 const cells = Array.from({ length: WIDE * HIGH }, (_, n) => { const i = n % WIDE, j = Math.floor(n / WIDE); return { n, i, j, x: (i - WIDE / 2 + .5) * CELL, y: .14 + (j + .5) * CELL }; });
 function carve(w) { // cut the hole for the wall's pose; called again if the pose is mirrored
-  const d = outside(w.target); for (const c of cells) { c.d = d(c.x / K, (c.y - FLOOR) / K); c.state = c.d < w.gap ? 2 : 0; const rim = c.d - w.gap; COL.set(c.state === 0 && rim < .075 ? '#ffffff' : w.skin(c.i, c.j)); mesh.setColorAt(c.n, COL); const s = c.state ? 0 : 1; mesh.setMatrixAt(c.n, M4.makeScale(s, s, s).setPosition(c.x, c.y, 0)); } mesh.instanceColor.needsUpdate = mesh.instanceMatrix.needsUpdate = true; mesh.visible = true;
+  const d = outside(w.target), within = SHAPES[w.shape]; for (const c of cells) { c.d = d(c.x / K, (c.y - FLOOR) / K); c.state = c.d < w.gap || (c.d > w.gap + .13 && !within((c.i - 23.5) / 24, (c.j + .5) / HIGH, c.i)) ? 2 : 0; const rim = c.d - w.gap; COL.set(rim < .075 ? w.paint.rim : w.paint.colours[c.n]); mesh.setColorAt(c.n, COL); const s = c.state ? 0 : 1; mesh.setMatrixAt(c.n, M4.makeScale(s, s, s).setPosition(c.x, c.y, 0)); } mesh.instanceColor.needsUpdate = mesh.instanceMatrix.needsUpdate = true; mesh.visible = true;
 }
 function loosen(w) { let n = 0; for (const c of cells) if (c.state === 0 && c.d < w.gap) { c.state = 1; Object.assign(c, { life: 1.1, px: c.x, py: c.y, pz: 0, vx: rnd(-1, 1), vy: rnd(0, 3), vz: rnd(1, 4), r: 0, w: rnd(-7, 7) }); n++; } if (n) Sound.fx('pop'); }
+// How a wall arrives. Each gives sideways, upwards, lean and turn for the time t so far; calm fades from 1 to 0 on the way in.
+const ease = k => 1 - (1 - clamp(k, 0, 1)) ** 3, bounce = k => { k = clamp(k, 0, 1); return Math.abs(Math.cos(k * k * 9.4)) * (1 - k) ** 1.4; };
+const ARRIVE = { slide: () => [0, 0, 0, 0], sway: (t, c) => [Math.sin(t * 1.5) * 3 * c, 0, 0, 0], hop: (t, c) => [0, Math.abs(Math.sin(t * 3.2)) * 1.3 * c, 0, 0], rise: t => [0, -7 * (1 - ease(t / 1.6)), 0, 0], drop: t => [0, 12 * bounce(t / 1.9), 0, 0], rock: (t, c) => [0, .25 * c, Math.sin(t * 2.2) * .13 * c, 0], spin: t => [0, 0, 0, 6.283 * (1 - ease(t / 2.4))], wave: (t, c) => [Math.sin(t * 2) * 1.4 * c, Math.abs(Math.cos(t * 2)) * .7 * c, Math.sin(t * 2) * .06 * c, 0] };
+function place(w, dt) { const c = clamp(1.25 - w.t / w.T * 1.7, 0, 1), go = ARRIVE[w.arrive](w.t, c * c * (3 - 2 * c)); w.settle = w.phase === 'come' ? 1 : Math.max(0, w.settle - dt * 5); const [x, y, lean, turn] = go.map(v => v * w.settle); mesh.position.set(x, y, w.z); mesh.rotation.set(0, turn > 3.1416 ? turn - 6.283 : turn, lean); }
 function shatter(power, cx, cy) { for (const c of cells) if (c.state === 0) { const dx = c.x - cx, dy = c.y - cy, n = Math.hypot(dx, dy) || 1; c.state = 1; Object.assign(c, { life: rnd(.9, 1.5), px: c.x, py: c.y, pz: 0, vx: dx / n * power * rnd(.5, 1.2), vy: dy / n * power * rnd(.4, 1) + rnd(2, 6), vz: rnd(-3, 5), r: rnd(0, 6), w: rnd(-9, 9) }); } }
 function fly(dt) { let any = false; for (const c of cells) { if (c.state !== 1) continue; any = true; c.life -= dt; c.vy -= 20 * dt; c.px += c.vx * dt; c.py += c.vy * dt; c.pz += c.vz * dt; if (c.py < .1 && Math.abs(c.px) < 3.5 && c.vy < 0) { c.py = .1; c.vy *= -.4; } const s = c.life > 0 ? Math.min(1, c.life * 3) : 0; if (c.life <= 0) c.state = 2; mesh.setMatrixAt(c.n, M4.compose(V.set(c.px, c.py, c.pz), Q.setFromEuler(E3.set(c.r += c.w * dt, c.r, 0)), SC.set(s, s, s))); } if (any) mesh.instanceMatrix.needsUpdate = true; }
 
@@ -78,7 +82,7 @@ function picture(j) {
 }
 
 // ---- state
-let mode = 'title', level = LEVELS.big, who = 'big', bones = Poses.AVERAGE, list = [], index = 0, wall = null, results = [], photos = [], ref = null, fixedH = 0, buffer = [], raw = null, me = build(Poses.BY.stand), clock = 0, stateT = 0, fall = null, cameraOn = false, robot = false, menuOpen = false, blocked = '', blockedAt = 0, nagAt = 0, wantPhoto = null, played = [], lastSkin = -1, celebrate = 0;
+let mode = 'title', level = LEVELS.big, who = 'big', bones = Poses.AVERAGE, list = [], index = 0, wall = null, results = [], photos = [], ref = null, fixedH = 0, buffer = [], raw = null, me = build(STAND), clock = 0, stateT = 0, fall = null, cameraOn = false, robot = false, menuOpen = false, blocked = '', blockedAt = 0, nagAt = 0, wantPhoto = null, played = [], run = new Rand(), celebrate = 0;
 const moves = Tracker.moves; let best = Tracker.keep('best') || {}, db = null;
 const PRAISE = ['You got through!', 'Brilliant!', 'What a wiggle!', 'Perfect!', 'Yo ho ho!', 'Super shape!'];
 
@@ -86,21 +90,27 @@ function shout(s) { const e = $('shout'); if (e.textContent === s) return; e.tex
 function dots() { $('dots').innerHTML = list.map((_, i) => `<i class="${i < results.length ? 's' + results[i].stars : i === index ? 'now' : ''}"></i>`).join(''); }
 const KIND = () => puppets[level.kind];
 
-function start(w, auto) {
-  who = w; level = LEVELS[w]; robot = !!auto; list = course(level); index = 0; results = []; photos = []; wall = null; fall = null; buffer = []; raw = null; ref = null; mesh.visible = false; celebrate = 0; menuOpen = false; blocked = ''; blockedAt = 0;
+function fresh(seed) { // plan a round: its poses, its walls and its weather. The same seed gives the same round again.
+  run = new Rand(seed); const key = 'seen-' + who, seen = Tracker.keep(key) || []; if (seed === undefined) fresh.recent = seen; list = course(level, run, fresh.recent); const looks = run.shuffle(Skins.names), ways = run.shuffle(Object.keys(ARRIVE)), outlines = run.shuffle(Object.keys(SHAPES));
+  list.forEach((item, i) => { item.look = looks[i % looks.length]; item.arrive = i ? ways[i % ways.length] : 'slide'; item.shape = outlines[i % outlines.length]; item.seed = run.int(0, 1e9); });
+  if (!robot && mode !== 'title') Tracker.keep(key, [...list.map(q => q.pose.id), ...seen].slice(0, Math.min(level.walls * 4, Math.floor(every(level).length / 2))));
+  let m = run.pick(Object.keys(MOODS)); if (m === fresh.mood && seed === undefined) m = run.pick(Object.keys(MOODS).filter(q => q !== m)); fresh.mood = m; setMood(m);
+}
+function start(w, auto, seed) {
+  who = w; level = LEVELS[w]; robot = !!auto; fresh(seed); index = 0; results = []; photos = []; wall = null; fall = null; buffer = []; raw = null; ref = null; mesh.visible = false; celebrate = 0; menuOpen = false; blocked = ''; blockedAt = 0;
   for (const k in puppets) { puppets[k].all.visible = k === level.kind; puppets[k].all.position.set(0, 0, 0); puppets[k].inner.rotation.set(0, 0, 0); puppets[k].all.rotation.set(0, 0, 0); }
   ['title', 'end', 'stop'].forEach(i => { $(i).hidden = true; }); $('hud').hidden = false; $('eye').hidden = !cameraOn; $('card').hidden = true; tip(''); shout(''); dots(); bones = Poses.AVERAGE;
   if (!robot && !played.includes(w)) played.push(w);
   if (cameraOn) { moves.ease = w === 'grown' ? 1 : w === 'big' ? 1.1 : 1.3; moves.restart(); mode = 'wait'; nagAt = clock + 1; } else { mode = 'play'; next(); }
 }
 function next() {
-  if (index >= list.length) { if (mode !== 'title') return finish(); list = course(level); index = 0; results = []; }
-  shout(''); const item = list[index], k = list.length > 1 ? index / (list.length - 1) : 0; let s = Math.floor(Math.random() * SKINS.length); if (s === lastSkin) s = (s + 1) % SKINS.length; lastSkin = s;
-  wall = { item, flip: item.flip, shift: item.shift, t: 0, T: mix(level.time[0], level.time[1], k), z: -FAR, phase: 'come', gap: level.gap, slack: 0, held: 0, top: 0, recent: [], waited: 0, mirrored: 0, skin: SKINS[s], beep: 4 };
-  aim(); mesh.position.z = -FAR; mesh.scale.setScalar(1); $('word').textContent = item.pose.word; $('card').hidden = false; $('card').style.animation = 'none'; void $('card').offsetWidth; $('card').style.animation = ''; $('bar').lastChild.style.left = level.pass * 100 + '%';
-  Sound.say((item.shift ? (item.shift < 0 ? 'Step left. ' : 'Step right. ') : '') + item.pose.say); dots();
+  if (index >= list.length) { if (mode !== 'title') return finish(); fresh(); index = 0; results = []; }
+  shout(''); const item = list[index], k = list.length > 1 ? index / (list.length - 1) : 0;   wall = { item, flip: item.flip, shift: item.shift, t: 0, T: mix(level.time[0], level.time[1], k), z: -FAR, phase: 'come', gap: level.gap, slack: 0, held: 0, top: 0, recent: [], waited: 0, mirrored: 0, paint: paint(item.look, new Rand(item.seed)), shape: item.shape, arrive: item.arrive, settle: 1, beep: 4 };
+  aim(); place(wall, 0); $('look').textContent = item.look + ' wall'; $('look').hidden = false; $('look').style.animation = 'none'; void $('look').offsetWidth; $('look').style.animation = ''; $('word').textContent = item.pose.word; $('card').hidden = false; $('card').style.animation = 'none'; void $('card').offsetWidth; $('card').style.animation = ''; $('bar').lastChild.style.left = level.pass * 100 + '%';
+  Sound.say((item.shift ? (item.shift < 0 ? 'Step left. ' : 'Step right. ') : '') + (level.who === 'g' && index > 2 ? item.pose.word : item.pose.say)); // the last walls are too quick for a long call
+  dots();
 }
-function aim() { const w = wall; w.target = build(w.item.pose, bones, w.flip, w.shift); w.other = level.mirror ? build(w.item.pose, bones, !w.flip, w.shift) : null; const still = build(Poses.BY.stand, bones); w.asked = Object.fromEntries(KEYS.map(k => [k, Math.hypot(w.target[k].x - still[k].x - w.shift, w.target[k].y - still[k].y) > .1])); carve(w); ghost.show(w.target); $('pic').innerHTML = picture(build(w.item.pose, bones, w.flip)); }
+function aim() { const w = wall; w.target = build(w.item.pose, bones, w.flip, w.shift); w.other = level.mirror ? build(w.item.pose, bones, !w.flip, w.shift) : null; const still = build(STAND, bones); w.asked = Object.fromEntries(KEYS.map(k => [k, Math.hypot(w.target[k].x - still[k].x - w.shift, w.target[k].y - still[k].y) > .1])); carve(w); ghost.show(w.target); $('pic').innerHTML = picture(build(w.item.pose, bones, w.flip)); }
 
 // ---- one tick of a wall
 function tick(dt) {
@@ -121,7 +131,7 @@ function tick(dt) {
   if (level.hold && (w.phase === 'come' || w.phase === 'wait')) { // children: hold it for a moment and the wall whooshes past
     if (f.pass && w.t > 1.3) { w.held += dt; w.top = Math.max(w.top, f.neat); if (w.held > level.hold) { w.phase = 'zoom'; Sound.fx('whoosh'); shout('Freeze!'); } } else w.held = Math.max(0, w.held - dt * 1.5);
   }
-  mesh.position.z = w.z;
+  place(w, dt);
 }
 function judge(ok) {
   const w = wall, s = w.top; shout('');
@@ -131,7 +141,7 @@ function judge(ok) {
   } else {
     results.push({ stars: 0, id: w.item.pose.id }); w.phase = 'bonk'; Sound.fx('smash'); shatter(7, me.nose.x * K, 2); fall = { t: 0, side: one([-1, 1]), wet: false }; shout('Splash!'); setTimeout(() => shout(''), 1500); Sound.say(one(['Whoops! In you go!', 'Splash! Good try!', 'Boing! Into the sea!']));
   }
-  $('card').hidden = true; dots();
+  $('card').hidden = true; $('look').hidden = true; dots();
 }
 let shatterSoon = 0;
 function tumble(dt) { // over the side, into the sea, and back with the parrot
@@ -181,15 +191,15 @@ function watch() { // pause when the player is too close, off the mat or out of 
   else if (bad) { if (!blockedAt) blockedAt = clock; if (clock - blockedAt > .7) { blocked = bad; ask(CALL[bad][1], true); nagAt = clock; } } else { blockedAt = 0; if (blocked) { blocked = ''; hush(); } }
 }
 function tip(s) { if ($('tip').textContent !== s) { $('tip').textContent = s; $('tip').hidden = !s; } }
-function ask(text, p) { if (menuOpen) return; if ($('stopText').textContent !== text) { $('stopText').textContent = text; $('stopPic').innerHTML = p ? picture(build(Poses.BY.stand)) : ''; } $('stopRow').hidden = true; $('stop').hidden = false; }
+function ask(text, p) { if (menuOpen) return; if ($('stopText').textContent !== text) { $('stopText').textContent = text; $('stopPic').innerHTML = p ? picture(build(STAND)) : ''; } $('stopRow').hidden = true; $('stop').hidden = false; }
 function hush() { if (!menuOpen) { $('stop').hidden = true; $('stopText').textContent = ''; } }
 function menu(open) { menuOpen = open; if (open) { $('stopText').textContent = 'Paused'; $('stopPic').innerHTML = ''; $('stopRow').hidden = false; $('cams').hidden = !(cameraOn && Tracker.many); $('stop').hidden = false; $('go').focus(); } else { $('stop').hidden = true; $('stopText').textContent = ''; } }
 
 // ---- a pretend player, for the title screen and for watching a round
 let plan = { late: 1.6, off: 0, lazy: false, seen: null };
 function pretend(t) {
-  const still = build(Poses.BY.stand, bones); if (!wall || fall) return still; if (plan.seen !== wall) plan = { seen: wall, late: rnd(1.3, 2.4), off: rnd(0, 6), lazy: index % 4 === 3 && level === LEVELS.big };
-  const k = clamp((wall.t - plan.late) / .7, 0, 1), e = k * k * (3 - 2 * k), goal = plan.lazy ? build(Poses.BY.stand, bones) : wall.target, out = {}; for (const q of KEYS) out[q] = { x: mix(still[q].x, goal[q].x, wall.phase === 'through' && wall.after > .5 ? 0 : e) + Math.sin(t * 2.1 + plan.off + q.length) * .006, y: mix(still[q].y, goal[q].y, wall.phase === 'through' && wall.after > .5 ? 0 : e) + Math.sin(t * 2.7 + plan.off) * .004, v: 1 }; return out;
+  const still = build(STAND, bones); if (!wall || fall) return still; if (plan.seen !== wall) plan = { seen: wall, late: rnd(1.3, 2.4), off: rnd(0, 6), lazy: index % 4 === 3 && level === LEVELS.big };
+  const k = clamp((wall.t - plan.late) / .7, 0, 1), e = k * k * (3 - 2 * k), goal = plan.lazy ? build(STAND, bones) : wall.target, out = {}; for (const q of KEYS) out[q] = { x: mix(still[q].x, goal[q].x, wall.phase === 'through' && wall.after > .5 ? 0 : e) + Math.sin(t * 2.1 + plan.off + q.length) * .006, y: mix(still[q].y, goal[q].y, wall.phase === 'through' && wall.after > .5 ? 0 : e) + Math.sin(t * 2.7 + plan.off) * .004, v: 1 }; return out;
 }
 
 // ---- draw everything, every frame
@@ -209,6 +219,7 @@ function frame(now) {
   if (!fall) { p.all.position.y = celebrate > 0 && mode !== 'end' ? Math.abs(Math.sin(celebrate * 8)) * .35 : mode === 'end' ? Math.abs(Math.sin(t * 5)) * .4 : 0; }
   p.show(me, wall && wall.fit && showing ? wall.fit.ok : null, wall && wall.asked, t, dt);
   bit.forEach((b, i) => { if (b.life <= 0) return; b.life -= dt; b.vy -= 18 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; const s = b.life > 0 ? b.s * Math.min(1, b.life * 3) : 0; bits.setMatrixAt(i, M4.compose(V.set(b.x, b.y, b.z), Q.setFromEuler(E3.set(b.r += b.w * dt, b.r, 0)), SC.set(s, s, s))); }); bits.instanceMatrix.needsUpdate = true;
+  weather.tick(dt, t);
   foam.forEach((m, i) => { m.position.y = -1.42 + Math.sin(t * 1.5 + i) * .07; m.position.x += Math.sin(t * .4 + i) * dt * .15; }); ship.position.y = -2 + Math.sin(t * .8) * .2; ship.rotation.z = Math.sin(t * .7) * .03; clouds.forEach((c, i) => { c.position.x += dt * (.3 + i * .1); if (c.position.x > 90) c.position.x = -90; });
   const ph = parrot.userData.help = Math.max(0, (parrot.userData.help || 0) - dt), pc = parrot.userData.carry = Math.max(0, (parrot.userData.carry || 0) - dt), q = p.all.position; parrot.userData.tick(t); parrot.position.lerp(V.set(pc ? q.x : ph ? 1 : 3.5, pc ? q.y + 3.9 : 3.1 + Math.sin(t * 3) * .2, ph ? -1.5 : pc ? 0 : -.6), Math.min(1, dt * (pc ? 14 : 4)));
   if (mode === 'title') { wantEye.set(wide ? -3.4 : 0, 3.7, wide ? 10 : 15); wantLook.set(wide ? -3.9 : 0, wide ? .75 : -3.4, -3); }
@@ -227,12 +238,12 @@ async function withCamera(w) {
   try { if (!Tracker.on) await Tracker.open(); cameraOn = true; start(w); }
   catch (e) { if (mode !== 'title') home(); $('note').className = 'bad'; $('note').textContent = e.name === 'NotAllowedError' ? 'The camera is blocked. If you have just allowed it, press the button again.' + (INSIDE ? ' It cannot work inside the Claude app, so open this page in Chrome.' : ' Otherwise allow it for this page in the browser settings.') : e.name === 'NotFoundError' ? 'No camera was found. You can still watch a round.' : 'The camera did not start. Close any other app that is using it, then try again.'; }
 }
-function home() { Sound.hush = true; Tracker.close(); cameraOn = false; start('big', true); mode = 'title'; Sound.lively(0); list = course(LEVELS.big); ['hud', 'end', 'stop'].forEach(i => { $(i).hidden = true; }); $('title').hidden = false; $('note').className = ''; $('note').textContent = HELP; next(); }
+function home() { Sound.hush = true; Tracker.close(); cameraOn = false; mode = 'title'; start('big', true); mode = 'title'; Sound.lively(0); index = 0; ['hud', 'end', 'stop'].forEach(i => { $(i).hidden = true; }); $('title').hidden = false; $('note').className = ''; $('note').textContent = HELP; next(); }
 for (const k of ['grown', 'big', 'little']) $(k).onclick = () => withCamera(k);
-$('demo').onclick = () => { Sound.hush = false; Sound.start(); Sound.lively(1); start(one(['big', 'grown', 'little']), true); }; $('menu').onclick = () => menu(true); $('go').onclick = () => menu(false); $('redo').onclick = () => start(who, robot); $('home').onclick = $('home2').onclick = home; $('cams').onclick = async () => { await Tracker.next(); start(who); };
+$('demo').onclick = () => { Sound.hush = false; Sound.start(); Sound.lively(1); start(one(['big', 'grown', 'little']), true); }; $('menu').onclick = () => menu(true); $('go').onclick = () => menu(false); $('redo').onclick = () => start(who, robot, run.seed); $('home').onclick = $('home2').onclick = home; $('cams').onclick = async () => { await Tracker.next(); start(who); };
 $('full').onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch {} };
 addEventListener('keydown', e => { if (e.key === 'Escape' && mode !== 'title' && mode !== 'end') menu(!menuOpen); });
 document.addEventListener('visibilitychange', () => { before = performance.now(); if (document.hidden && mode === 'play' && !menuOpen) menu(true); });
-window.Game = { start, get state() { return { mode, who, index, n: list.length, phase: fall ? 'fall' : wall && wall.phase, pose: wall && wall.item.pose.id, flip: wall && wall.flip, shift: wall && wall.shift, z: wall && wall.z, score: wall && wall.fit && wall.fit.score, pass: wall && wall.fit && wall.fit.pass, results, blocked, bones, photos: photos.length, grade }; } };
+window.Game = { start, get state() { return { mode, who, index, n: list.length, phase: fall ? 'fall' : wall && wall.phase, pose: wall && wall.item.pose.id, def: wall && wall.item.pose, look: wall && wall.item.look, arrive: wall && wall.arrive, shape: wall && wall.shape, mood: fresh.mood, seed: run.seed, flip: wall && wall.flip, shift: wall && wall.shift, z: wall && wall.z, score: wall && wall.fit && wall.fit.score, pass: wall && wall.fit && wall.fit.pass, results, blocked, bones, photos: photos.length, grade }; } };
 home(); requestAnimationFrame(frame);
 }

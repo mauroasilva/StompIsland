@@ -2,8 +2,8 @@
 
 Camera games for children and grown-ups, starring dinosaur pirates. Everything runs in the browser, and the camera video never leaves the device.
 
-- **Stomp Island** (`site/stomp`): run on the spot to run, then jump, duck, dodge, punch and kick.
-- **Wiggle Wall** (`site/wall`): copy the shape of the hole before the wall arrives. Three levels, with holes that get roomier for younger players.
+- **Stomp Island** (`site/stomp`): run on the spot to run, then jump, duck, dodge, punch and kick. Every run is a new island.
+- **Wiggle Wall** (`site/wall`): copy the shape of the hole before the wall arrives. Three levels, with holes that get roomier for younger players. Every round mixes new poses and new walls.
 
 ## How it deploys
 
@@ -25,16 +25,20 @@ There is no build step: the files in `site` are what visitors get.
 ```
 npm install
 npm start     # runs the site on your computer
-npm test      # checks the move detection, the poses and the files
+npm test      # checks the move detection, the poses, thousands of random runs and the files
 ```
 
 | To change | Look in |
 |---|---|
 | How a move is recognised | `site/shared/moves.js` |
-| Obstacles, pace and age settings in Stomp Island | `PLAYERS` in `site/stomp/game.js` |
-| Poses, and how strict each level is | `POSES` and `LEVELS` in `site/wall/poses.js` |
-| Dinosaurs, critters and scenery | `site/shared/world.js` |
+| Length, pace and mix of moves in a Stomp Island run | `RULES` in `site/stomp/course.js` |
+| Places and obstacles in Stomp Island | `LOOKS` in `site/stomp/course.js`, and the models in `site/stomp/places.js` |
+| Poses, and how strict each level is | `ARMS`, `LEGS` and `LEVELS` in `site/wall/poses.js` |
+| Wall designs and outlines | `SKINS` and `SHAPES` in `site/wall/skins.js` |
+| Dinosaurs, critters and weather | `site/shared/world.js` |
 | Music and sounds | `site/shared/sound.js` |
+
+Both games build each run from a random seed (`site/shared/random.js`). The same seed always gives the same run, which is how "Start again" works.
 
 To add a game, put it in its own folder in `site` and link to it from `site/index.html`.
 

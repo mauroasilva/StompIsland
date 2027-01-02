@@ -1,6 +1,6 @@
 // Music, sound effects and the spoken calls. The tune is original and played by the browser, so there are no audio files.
 (function () {
-  let ac, master, tunes, on = true, timer, beat = 0, next = 0, lively = 0;
+  let ac, master, tunes, on = true, timer, beat = 0, next = 0, lively = 0, shift = 0;
   const hz = n => 440 * 2 ** ((n - 69) / 12);
   // Two bars of 6/8 per line, as MIDI notes; 0 is a rest. Each game has its own tune.
   const TUNES = {
@@ -24,7 +24,7 @@
   }
   function play() {
     while (next < ac.currentTime + 0.25) {
-      const i = beat % TUNE.length, step = 0.15 - lively * 0.022, n = TUNE[i], bar = BASS[Math.floor(i / 6)];
+      const i = beat % TUNE.length, step = 0.15 - lively * 0.022, n = TUNE[i] && TUNE[i] + shift, bar = BASS[Math.floor(i / 6)] + shift;
       if (n) { tone(n, next, 0.26, 'triangle', 0.16); tone(n + 12, next, 0.1, 'square', 0.018); }
       if (i % 6 === 0) tone(bar, next, 0.34, 'triangle', 0.3); if (i % 6 === 3) { tone(bar + 7, next, 0.2, 'triangle', 0.16); tone(bar + 24, next, 0.12, 'square', 0.03); tone(bar + 31, next, 0.12, 'square', 0.03); }
       if (lively && i % 3 === 0) hiss(next, 0.05, i % 6 ? 5200 : 2400, 0.12, tunes);
@@ -52,7 +52,7 @@
   let voice;
   const pick = () => { const v = speechSynthesis.getVoices().filter(q => /^en/i.test(q.lang)); voice = v.find(q => /Samantha|Google UK English Female|Karen|Serena|Libby|Aria/i.test(q.name)) || v.find(q => /GB/.test(q.lang)) || v[0]; };
   window.Sound = {
-    tune(name) { ({ top: TUNE, bass: BASS } = TUNES[name]); beat = 0; },
+    tune(name, key = 0) { ({ top: TUNE, bass: BASS } = TUNES[name]); shift = key; beat = 0; }, // key moves the tune up or down, in semitones
     start() { // only from a click
       try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); tunes = ac.createGain(); tunes.gain.value = 0.42; tunes.connect(master); master.connect(ac.destination); master.gain.value = on ? 0.7 : 0; } ac.resume(); if (!timer) { next = ac.currentTime + 0.1; timer = setInterval(() => { if (ac.state === 'running' && !document.hidden) play(); else next = ac.currentTime + 0.1; }, 60); } } catch {}
     },

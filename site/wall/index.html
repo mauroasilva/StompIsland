@@ -64,11 +64,14 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--edge)}button:fo
 @keyframes pop{from{transform:scale(.3) rotate(-8deg)}}
 #shout{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-size:clamp(40px,12vmin,140px);color:#fff;text-shadow:0 .06em 0 var(--ink),.05em 0 0 var(--ink),-.05em 0 0 var(--ink),0 -.05em 0 var(--ink);white-space:nowrap}#shout:empty{display:none}#shout.in{animation:in .3s cubic-bezier(.3,1.7,.5,1)}
 @keyframes in{from{transform:translate(-50%,-50%) scale(.3)}}
+#look{position:absolute;left:50%;top:calc(max(3vh,12px) + clamp(38px,7.4vmin,74px));transform:translateX(-50%);white-space:nowrap;font-size:clamp(17px,3.2vmin,34px);color:#fff;text-shadow:0 .08em 0 var(--ink),.06em 0 0 var(--ink),-.06em 0 0 var(--ink),0 -.06em 0 var(--ink);animation:fade 3.4s forwards}
+@keyframes fade{0%{opacity:0}12%,75%{opacity:1}100%{opacity:0}}
 #menu{position:absolute;left:max(3vw,14px);bottom:max(3vh,12px);opacity:.88}
-@media (orientation:portrait){#dots{top:auto;bottom:max(3vh,16px);left:auto;right:16px;transform:none}#card{width:38vw}#eye{width:36vw}#tip{top:calc(max(3vh,12px) + 29vw)}}
+@media (orientation:portrait){#look{top:auto;bottom:calc(max(3vh,16px) + 52px)}#dots{top:auto;bottom:max(3vh,16px);left:auto;right:16px;transform:none}#card{width:38vw}#eye{width:36vw}#tip{top:calc(max(3vh,12px) + 29vw)}}
 </style>
 <div id="card" hidden><div id="pic"></div><b id="word" class="big"></b><div id="bar"><i></i><u></u></div></div>
 <div id="dots" aria-hidden="true"></div>
+<p id="look" class="big" hidden></p>
 <canvas id="eye" width="320" height="240"></canvas>
 <p id="tip" hidden></p>
 <div id="shout" class="big" role="status"></div>
@@ -100,7 +103,9 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--edge)}button:fo
 <script src="../shared/pose/pose.js"></script>
 <script src="../shared/sound.js"></script>
 <script src="../shared/world.js"></script>
+<script src="../shared/random.js"></script>
 <script src="poses.js"></script>
+<script src="skins.js"></script>
 <script src="../shared/tracker.js"></script>
 <script src="game.js"></script>
 </body>
